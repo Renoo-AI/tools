@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hex Ultra Remover Studio — Image, Video, GIF & Audio Studio</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- CDNs for GIF Parsing & Encoding Fallbacks -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/omggif/1.0.10/omggif.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gifshot/0.4.5/gifshot.min.js"></script>
+
+  <style>
+    :root[data-theme="dark"] {
+      --primary: #F0813F;
+      --primary-pressed: #D8672A;
+      --hero-top: #FFD98A;
+      --hero-bottom: #F5A623;
+      --success: #6FA84B;
+      --success-pressed: #5A8F3E;
+      --danger: #D8443C;
+      --background: #121110;
+      --surface: #1C1A17;
+      --surface-card: #262320;
+      --border: #38332E;
+      --text-main: #F5EFEA;
+      --text-muted: #9E9387;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.6);
+      --checker-1: #1a1a1a;
+      --checker-2: #262626;
+    }
+
+    :root[data-theme="light"] {
+      --primary: #F0813F;
+      --primary-pressed: #D8672A;
+      --hero-top: #FFD98A;
+      --hero-bottom: #F5A623;
+      --success: #6FA84B;
+      --success-pressed: #5A8F3E;
+      --danger: #D8443C;
+      --background: #FFFBF5;
+      --surface: #FFFFFF;
+      --surface-card: #F7F3EB;
+      --border: #EDE6D8;
+      --text-main: #3D2817;
+      --text-muted: #8A7A68;
+      --shadow-sm: 0 2px 8px rgba(61, 40, 23, 0.06);
+      --shadow-lg: 0 16px 36px rgba(61, 40, 23, 0.12);
+      --checker-1: #FFFFFF;
+      --checker-2: #F4EDE0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; width: 100%; background: var(--background); color: var(--text-main); font-family: 'Plus Jakarta Sans', sans-serif; overflow: hidden; transition: background-color 0.25s, color 0.25s; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    .checkerboard {
+      background-color: var(--checker-1);
+      background-image:
+        linear-gradient(45deg, var(--checker-2) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--checker-2) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--checker-2) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--checker-2) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    .bg-green-screen { background-color: #00FF00 !important; background-image: none !important; }
+    .bg-black-screen { background-color: #000000 !important; background-image: none !important; }
+    .bg-white-screen { background-color: #FFFFFF !important; background-image: none !important; }
+
+    .input-base {
+      background: var(--background);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-base:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(240, 129, 63, 0.2); }
+
+    .btn-action {
+      height: 38px; font-weight: 700; border-radius: 12px; transition: all 0.15s ease; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 3px 0 var(--primary-pressed); }
+    .btn-primary:hover { background: #EE7432; }
+    .btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--primary-pressed); }
+    .btn-primary:disabled { opacity: 0.5; pointer-events: none; }
+
+    .btn-secondary {
+      background: var(--surface-card); border: 1px solid var(--border); color: var(--text-main);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 38px; font-weight: 700; border-radius: 12px; transition: all 0.15s ease;
+    }
+    .btn-secondary:hover { background: var(--surface); border-color: var(--primary); color: var(--primary); }
+    .btn-secondary.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-secondary.active-restore { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-secondary.active-restore:hover { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-secondary.active-erase { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-secondary.active-erase:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px;
+      font-size: 12px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+    }
+
+    .range-slider { accent-color: var(--primary); cursor: pointer; width: 100%; }
+
+    /* Tailwind `hidden` + `flex` conflict fix: .hidden must win when both are present */
+    .flex { display: flex !important; }
+    .hidden { display: none !important; }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .tool-grid .btn-secondary {
+      flex-direction: column;
+      height: auto;
+      min-height: 58px;
+      padding: 8px 4px;
+      font-size: 10px;
+      gap: 4px;
+      line-height: 1.2;
+    }
+    .tool-grid .btn-secondary svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .brush-cursor {
+      position: fixed;
+      pointer-events: none;
+      border: 2px solid var(--success);
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+      z-index: 50;
+      transform: translate(-50%, -50%);
+    }
+    .brush-cursor.erase-mode {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(216, 68, 60, 0.25);
+    }
+
+    /* Filmstrip Thumbnail Styles */
+    .filmstrip {
+      display: flex; gap: 8px; padding: 4px 2px; overflow-x: auto; width: 100%; min-height: 0; flex-shrink: 0; justify-content: center;
+    }
+    .film-thumb {
+      position: relative; width: 52px; height: 52px; border-radius: 12px; overflow: hidden;
+      border: 2px solid var(--border); background: var(--surface); cursor: pointer; flex-shrink: 0; box-shadow: var(--shadow-sm);
+    }
+    .film-thumb.active { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(240, 129, 63, 0.3); }
+    .film-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .film-del {
+      position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
+      background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 11px; line-height: 1; display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity 0.15s; border: none; cursor: pointer;
+    }
+    .film-thumb:hover .film-del { opacity: 1; }
+  </style>
+</head>
+<body class="flex flex-col h-screen">
+
+  <header class="h-16 bg-[var(--surface)] border-b border-[var(--border)] px-5 flex items-center justify-between z-20 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--hero-top)] to-[var(--hero-bottom)] flex items-center justify-center text-white shadow-md">
+        <svg class="w-6 h-6 stroke-current text-stone-950" fill="none" viewBox="0 0 24 24" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-extrabold text-base flex items-center gap-2">
+          Hex Ultra Remover
+          <span class="bg-orange-500/20 text-[var(--primary)] text-[10px] font-black uppercase px-2 py-0.5 rounded-full tracking-wider">Image · Video · GIF · MP3</span>
+        </h1>
+        <p class="text-xs text-[var(--text-muted)]">Chroma Keying & Motion Background Stripper Studio</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div id="mediaMetrics" class="hidden font-mono text-xs bg-[var(--background)] border border-[var(--border)] px-3 py-1.5 rounded-lg text-[var(--text-muted)]">0x0 px</div>
+
+      <button id="themeToggleBtn" class="btn-secondary px-3 py-1.5 text-xs font-bold rounded-xl flex items-center gap-1.5" title="Toggle Light/Dark Theme">
+        <svg id="themeMoonIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        <svg id="themeSunIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        <span id="themeText">Light Mode</span>
+      </button>
+
+      <div id="headerActions" class="hidden flex items-center gap-2">
+        <div class="flex items-center gap-1.5">
+          <select id="exportFormat" class="input-base text-xs px-3 py-2 cursor-pointer font-bold">
+            <option value="png">PNG Still Image (Transparent)</option>
+            <option value="jpeg">JPG Still Image (Solid BG)</option>
+            <option value="webp">WEBP Still Image (Transparent)</option>
+            <option value="gif">Animated GIF (Transparent)</option>
+            <option value="webm">WebM Video (Transparent)</option>
+            <option value="mp4">MP4 Video (Solid BG)</option>
+          </select>
+
+          <!-- Still-to-Video Loop Duration Setting -->
+          <div id="imageLoopOption" class="hidden flex items-center gap-1 bg-[var(--background)] border border-[var(--border)] px-2 py-1 rounded-lg" title="Duration for static image video/GIF loop">
+            <span class="text-[10px] font-bold text-[var(--text-muted)]">Loop</span>
+            <select id="imageLoopDuration" class="bg-transparent text-xs font-mono font-bold outline-none cursor-pointer">
+              <option value="1">1s</option>
+              <option value="2">2s</option>
+              <option value="3" selected>3s</option>
+              <option value="5">5s</option>
+              <option value="10">10s</option>
+            </select>
+          </div>
+
+          <div id="replacementBgWrap" class="hidden flex items-center gap-2 bg-[var(--background)] border border-[var(--border)] px-2 py-1 rounded-lg" title="Replacement Background Color">
+            <span class="text-[10px] font-bold text-[var(--text-muted)]">BG</span>
+            <input type="color" id="replacementBgColor" value="#00FF00" class="w-5 h-5 rounded border-0 bg-transparent cursor-pointer">
+          </div>
+        </div>
+
+        <button id="undoBtn" class="btn-secondary px-2.5 py-2 rounded-xl" title="Undo (Ctrl+Z)" disabled>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+        </button>
+        <button id="redoBtn" class="btn-secondary px-2.5 py-2 rounded-xl" title="Redo (Ctrl+Y)" disabled>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6"/></svg>
+        </button>
+
+        <button id="exportBtn" class="btn-action btn-primary px-5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Render & Export</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex-1 flex overflow-hidden relative">
+    
+    <aside class="w-80 bg-[var(--surface)] border-r border-[var(--border)] p-4 flex flex-col gap-4 overflow-y-auto shrink-0 z-10">
+      
+      <!-- 1. Media Upload -->
+      <section class="bg-[var(--surface-card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+        <span class="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">1. Import Media File</span>
+        <div id="dropZone" class="border-2 border-dashed border-[var(--border)] rounded-xl bg-[var(--background)] p-4 text-center cursor-pointer hover:border-[var(--primary)] transition-all group">
+          <input type="file" id="fileInput" accept="video/mp4,video/webm,video/quicktime,image/gif,image/png,image/jpeg,image/webp" multiple class="hidden">
+          <div class="flex flex-col items-center gap-2">
+            <div class="w-11 h-11 rounded-full bg-[var(--surface)] text-[var(--primary)] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 0115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            </div>
+            <div>
+              <p class="text-xs font-bold">Upload Video, GIF, or Images</p>
+              <p class="text-[10px] text-[var(--text-muted)] mt-0.5">MP4 · WebM · GIF · PNG · JPG · WEBP</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Target Removal Colors -->
+      <section class="bg-[var(--surface-card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+        <span class="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">2. Target Hex Colors</span>
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] font-mono text-xs">#</span>
+            <input type="text" id="hexInput" placeholder="00FF00" maxlength="8" class="input-base w-full h-10 pl-7 pr-3 text-xs uppercase">
+          </div>
+          <input type="color" id="nativeColorPicker" value="#00FF00" class="w-10 h-10 rounded-xl border border-[var(--border)] bg-transparent cursor-pointer shrink-0" title="Pick color">
+          <button id="addHexBtn" class="btn-action btn-primary px-3 text-xs">Add</button>
+        </div>
+
+        <button id="eyedropperBtn" class="btn-action btn-secondary w-full text-xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
+          <span id="eyedropperText">Eyedropper Sample</span>
+        </button>
+
+        <div class="flex gap-1.5">
+          <button onclick="addPresetHex('#00FF00')" class="flex-1 py-1 rounded bg-green-500/10 border border-green-500/30 text-green-500 text-[10px] font-bold">#00FF00</button>
+          <button onclick="addPresetHex('#000000')" class="flex-1 py-1 rounded bg-stone-500/10 border border-stone-500/30 text-stone-400 text-[10px] font-bold">#000000</button>
+          <button onclick="addPresetHex('#FFFFFF')" class="flex-1 py-1 rounded bg-white/10 border border-stone-300 text-stone-500 text-[10px] font-bold">#FFFFFF</button>
+        </div>
+
+        <div class="flex justify-between items-center text-xs font-semibold text-[var(--text-muted)] pt-1">
+          <span>Removal List</span>
+          <button id="clearAllHexes" class="text-[11px] text-[var(--danger)] hover:underline font-bold">Clear All</button>
+        </div>
+        <div id="hexChipList" class="flex flex-wrap gap-1.5 p-2 bg-[var(--background)] border border-[var(--border)] rounded-xl min-h-[38px] items-center">
+          <span class="text-xs text-[var(--text-muted)] italic">No removal colors selected</span>
+        </div>
+      </section>
+
+      <!-- 3. Protected Hexes -->
+      <section class="bg-[var(--surface-card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+        <span class="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">3. Protected Hexes (Keep)</span>
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold">Protect Interior Pixels</span>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="restoreToggle" class="sr-only peer">
+            <div class="w-9 h-5 bg-[var(--border)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--success)]"></div>
+          </label>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] font-mono text-xs">#</span>
+            <input type="text" id="restoreHexInput" placeholder="FFFFFF" maxlength="8" class="input-base w-full h-10 pl-7 pr-3 text-xs uppercase">
+          </div>
+          <input type="color" id="restoreColorPicker" value="#FFFFFF" class="w-10 h-10 rounded-xl border border-[var(--border)] bg-transparent cursor-pointer shrink-0">
+          <button id="addRestoreHexBtn" class="btn-action bg-[var(--success)] text-white px-3 text-xs">Keep</button>
+        </div>
+        <div id="restoreHexChipList" class="flex flex-wrap gap-1.5 p-2 bg-[var(--background)] border border-[var(--border)] rounded-xl min-h-[38px] items-center">
+          <span class="text-xs text-[var(--text-muted)] italic">No protected colors</span>
+        </div>
+      </section>
+
+      <!-- 4. Manual Canvas Tools -->
+      <section class="bg-[var(--surface-card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+        <span class="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">4. Manual Canvas Tools</span>
+        <div class="tool-grid">
+          <button id="restoreBrushBtn" class="btn-secondary" title="Restore original pixels">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            <span>Restore</span>
+          </button>
+          <button id="eraserBtn" class="btn-secondary" title="Erase pixels to transparent">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.07 4.93a3 3 0 010 4.24L10.24 17.99 5 19l1.01-5.24 8.83-8.83a3 3 0 014.23 0zM15 7l2 2"/></svg>
+            <span>Eraser</span>
+          </button>
+          <button id="bucketBtn" class="btn-secondary" title="Flood-fill remove a color region">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11L11 3 4 10l8 8 7-7zm0 0l2.5 2.5a1.5 1.5 0 11-2.1 2.1L19 11zM2 20h20"/></svg>
+            <span>Bucket</span>
+          </button>
+        </div>
+
+        <div id="brushControlsWrap" class="hidden flex flex-col gap-2 pt-1 border-t border-[var(--border)]">
+          <div class="flex justify-between text-xs">
+            <span id="brushSizeLabel" class="font-bold">Brush Size</span>
+            <span id="brushSizeText" class="font-mono text-[var(--success)] font-bold">25px</span>
+          </div>
+          <input type="range" id="brushSizeSlider" min="2" max="100" value="25" class="range-slider">
+          <button id="clearBrushBtn" class="text-[10px] text-[var(--danger)] hover:underline font-bold text-right">Clear Manual Strokes</button>
+        </div>
+      </section>
+
+      <!-- 5. Precision Controls -->
+      <section class="bg-[var(--surface-card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+        <span class="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">5. Precision & Spill Controls</span>
+        
+        <div class="flex flex-col gap-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="font-bold">Color Tolerance</span>
+            <span id="toleranceValue" class="font-mono font-bold text-[var(--primary)]">15%</span>
+          </div>
+          <input type="range" id="toleranceSlider" min="0" max="70" value="15" class="range-slider">
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="font-bold">Edge Feathering</span>
+            <span id="featherValue" class="font-mono font-bold text-[var(--primary)]">8%</span>
+          </div>
+          <input type="range" id="featherSlider" min="0" max="30" value="8" class="range-slider">
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="font-bold">Spill Suppression</span>
+            <span id="spillValue" class="font-mono font-bold text-[var(--primary)]">20%</span>
+          </div>
+          <input type="range" id="spillSlider" min="0" max="100" value="20" class="range-slider">
+        </div>
+      </section>
+
+      <!-- 6. Audio Studio -->
+      <section class="bg-[var(--surface-card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+        <span class="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">6. Audio & MP3 Studio</span>
+        
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold">Video Audio Track</span>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="videoAudioToggle" checked class="sr-only peer">
+            <div class="w-9 h-5 bg-[var(--border)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--primary)]"></div>
+          </label>
+        </div>
+
+        <div class="flex flex-col gap-2 pt-1 border-t border-[var(--border)]">
+          <p class="text-xs font-bold">Attach Custom MP3 Soundtrack</p>
+          <button id="audioUploadBtn" class="btn-secondary w-full text-xs flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 .895-2 3-2 3 .895 3 2zm12 0c0 1.105-1.343 2-3 2s-3-.895-3-2 .895-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
+            <span id="audioUploadText">Upload Audio Track (MP3/WAV)</span>
+          </button>
+          <input type="file" id="audioFileInput" accept="audio/mp3,audio/wav,audio/m4a,audio/aac" class="hidden">
+          
+          <div id="audioTrackInfo" class="hidden flex items-center justify-between bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] text-xs">
+            <span id="audioFileName" class="font-mono text-[10px] truncate max-w-[170px] text-[var(--primary)]">track.mp3</span>
+            <button id="removeAudioBtn" class="text-[var(--danger)] font-bold text-xs hover:underline">Remove</button>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+
+    <main class="flex-1 flex flex-col p-4 bg-[var(--background)] relative min-w-0 overflow-hidden">
+      
+      <div id="viewToolbar" class="hidden flex items-center justify-between bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2 mb-3 shadow-md z-10">
+        <div class="flex bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]">
+          <button id="showResultBtn" class="px-3 py-1 text-xs font-bold rounded-md bg-[var(--primary)] text-white">Keyed Result</button>
+          <button id="showOriginalBtn" class="px-3 py-1 text-xs font-bold rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)]">Original</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 text-xs">
+          <span class="text-[var(--text-muted)] font-semibold mr-1">Backdrop:</span>
+          <button onclick="setCanvasBg('checkerboard')" class="w-6 h-6 rounded border border-stone-600 checkerboard" title="Checkerboard"></button>
+          <button onclick="setCanvasBg('bg-black-screen')" class="w-6 h-6 rounded border border-stone-600 bg-black" title="Solid Black"></button>
+          <button onclick="setCanvasBg('bg-white-screen')" class="w-6 h-6 rounded border border-stone-600 bg-white" title="Solid White"></button>
+          <button onclick="setCanvasBg('bg-green-screen')" class="w-6 h-6 rounded border border-stone-600 bg-green-500" title="Green Screen"></button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="zoomOutBtn" class="btn-secondary px-2 py-1 rounded-lg text-xs" title="Zoom Out">-</button>
+          <span id="zoomLevelText" class="font-mono text-xs min-w-[45px] text-center">100%</span>
+          <button id="zoomInBtn" class="btn-secondary px-2 py-1 rounded-lg text-xs" title="Zoom In">+</button>
+          <button id="zoomResetBtn" class="btn-secondary px-2.5 py-1 rounded-lg text-xs font-mono">Fit</button>
+        </div>
+      </div>
+
+      <div id="canvasViewport" class="flex-1 relative border border-[var(--border)] rounded-2xl overflow-hidden flex items-center justify-center checkerboard transition-colors">
+        <div id="emptyState" class="flex flex-col items-center justify-center text-center p-8 gap-3 text-[var(--text-muted)]">
+          <div class="w-16 h-16 rounded-2xl bg-[var(--surface-card)] text-[var(--primary)] flex items-center justify-center shadow-lg">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          </div>
+          <div>
+            <p class="text-base font-bold text-[var(--text-main)]">No Media File Loaded</p>
+            <p class="text-xs max-w-xs mt-1">Upload a Video, Animated GIF, or Image to strip away background colors.</p>
+          </div>
+        </div>
+
+        <canvas id="mainCanvas" class="hidden shadow-2xl rounded max-w-none origin-center transition-transform"></canvas>
+        <div id="brushCursor" class="brush-cursor hidden"></div>
+      </div>
+
+      <!-- Scrubber bar for Video & GIF playback -->
+      <div id="mediaScrubberBar" class="hidden flex items-center gap-3 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 mt-3 shadow-md z-10">
+        <button id="playPauseBtn" class="btn-action btn-primary w-9 h-9 !p-0 rounded-xl" title="Play/Pause">
+          <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+
+        <span id="currentTimeText" class="font-mono text-xs text-[var(--text-muted)] min-w-[50px]">00:00</span>
+        <input type="range" id="scrubberSlider" min="0" max="100" value="0" step="0.1" class="flex-1 range-slider h-2">
+        <span id="durationText" class="font-mono text-xs text-[var(--text-muted)] min-w-[50px] text-right">00:00</span>
+      </div>
+
+      <!-- Filmstrip for Image Batch Navigation -->
+      <div id="filmstrip" class="filmstrip hidden mt-3"></div>
+
+    </main>
+
+  </div>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[var(--surface-card)] border border-[var(--border)] text-[var(--text-main)] px-5 py-2.5 rounded-full text-xs font-semibold shadow-2xl opacity-0 pointer-events-none transition-all duration-300 z-50 flex items-center gap-2">
+    <span>Message</span>
+  </div>
+
+  <video id="sourceVideo" class="hidden" playsinline></video>
+  <audio id="customAudioEl" class="hidden" playsinline></audio>
+
+  <script>
+    const state = {
+      mediaType: null,         // 'image', 'video', 'gif'
+      mediaFile: null,
+      imagesList: [],          // array of images for multi-file switching
+      currentImageIdx: 0,
+      width: 0,
+      height: 0,
+      duration: 0,
+      fps: 30,
+      hexList: ['#00FF00'],
+      restoreList: [],
+      tolerance: 15,
+      feather: 8,
+      spill: 20,
+      restoreInteriors: false,
+      showingOriginal: false,
+      isEyedropperActive: false,
+      isBrushActive: false,
+      isEraserActive: false,
+      isBucketActive: false,
+      brushSize: 25,
+      isPainting: false,
+      canvasBgClass: 'checkerboard',
+      zoom: 1,
+
+      brushMask: null,
+      eraseMask: null,
+      bucketMask: null,
+      loadedImage: null,
+      originalImageData: null,
+
+      gifFrames: [],           
+      gifDelays: [],
+      currentGifFrame: 0,
+      gifTimer: null,
+
+      customAudioFile: null,
+      isVideoAudioEnabled: true,
+
+      isExporting: false,
+      theme: 'dark'
+    };
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const sourceVideo = document.getElementById('sourceVideo');
+    const customAudioEl = document.getElementById('customAudioEl');
+    const mainCanvas = document.getElementById('mainCanvas');
+    const ctx = mainCanvas.getContext('2d', { willReadFrequently: true });
+    const emptyState = document.getElementById('emptyState');
+    const headerActions = document.getElementById('headerActions');
+    const viewToolbar = document.getElementById('viewToolbar');
+    const mediaScrubberBar = document.getElementById('mediaScrubberBar');
+    const mediaMetrics = document.getElementById('mediaMetrics');
+    const filmstrip = document.getElementById('filmstrip');
+
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeMoonIcon = document.getElementById('themeMoonIcon');
+    const themeSunIcon = document.getElementById('themeSunIcon');
+    const themeText = document.getElementById('themeText');
+
+    const hexInput = document.getElementById('hexInput');
+    const nativeColorPicker = document.getElementById('nativeColorPicker');
+    const addHexBtn = document.getElementById('addHexBtn');
+    const hexChipList = document.getElementById('hexChipList');
+    const clearAllHexes = document.getElementById('clearAllHexes');
+    const eyedropperBtn = document.getElementById('eyedropperBtn');
+
+    const restoreToggle = document.getElementById('restoreToggle');
+    const restoreHexInput = document.getElementById('restoreHexInput');
+    const restoreColorPicker = document.getElementById('restoreColorPicker');
+    const addRestoreHexBtn = document.getElementById('addRestoreHexBtn');
+    const restoreHexChipList = document.getElementById('restoreHexChipList');
+
+    const restoreBrushBtn = document.getElementById('restoreBrushBtn');
+    const eraserBtn = document.getElementById('eraserBtn');
+    const bucketBtn = document.getElementById('bucketBtn');
+    const brushControlsWrap = document.getElementById('brushControlsWrap');
+    const brushSizeSlider = document.getElementById('brushSizeSlider');
+    const brushSizeText = document.getElementById('brushSizeText');
+    const brushSizeLabel = document.getElementById('brushSizeLabel');
+    const clearBrushBtn = document.getElementById('clearBrushBtn');
+    const brushCursor = document.getElementById('brushCursor');
+
+    const toleranceSlider = document.getElementById('toleranceSlider');
+    const toleranceValue = document.getElementById('toleranceValue');
+    const featherSlider = document.getElementById('featherSlider');
+    const featherValue = document.getElementById('featherValue');
+    const spillSlider = document.getElementById('spillSlider');
+    const spillValue = document.getElementById('spillValue');
+
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playIcon = document.getElementById('playIcon');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const scrubberSlider = document.getElementById('scrubberSlider');
+    const currentTimeText = document.getElementById('currentTimeText');
+    const durationText = document.getElementById('durationText');
+
+    const videoAudioToggle = document.getElementById('videoAudioToggle');
+    const audioUploadBtn = document.getElementById('audioUploadBtn');
+    const audioFileInput = document.getElementById('audioFileInput');
+    const audioTrackInfo = document.getElementById('audioTrackInfo');
+    const audioFileName = document.getElementById('audioFileName');
+    const removeAudioBtn = document.getElementById('removeAudioBtn');
+
+    const exportBtn = document.getElementById('exportBtn');
+    const exportFormat = document.getElementById('exportFormat');
+    const imageLoopOption = document.getElementById('imageLoopOption');
+    const imageLoopDuration = document.getElementById('imageLoopDuration');
+    const replacementBgWrap = document.getElementById('replacementBgWrap');
+    const replacementBgColor = document.getElementById('replacementBgColor');
+
+    const toast = document.getElementById('toast');
+    const undoBtn = document.getElementById('undoBtn');
+    const redoBtn = document.getElementById('redoBtn');
+
+    themeToggleBtn.addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      if (state.theme === 'dark') {
+        themeSunIcon.classList.remove('hidden');
+        themeMoonIcon.classList.add('hidden');
+        themeText.innerText = 'Light Mode';
+      } else {
+        themeSunIcon.classList.add('hidden');
+        themeMoonIcon.classList.remove('hidden');
+        themeText.innerText = 'Dark Mode';
+      }
+    });
+
+    function parseHexToRGBA(hexStr) {
+      if (!hexStr) return null;
+      let cleaned = hexStr.trim().replace(/^#/, '');
+      if (cleaned.length === 3) {
+        cleaned = cleaned[0]+cleaned[0] + cleaned[1]+cleaned[1] + cleaned[2]+cleaned[2] + 'FF';
+      } else if (cleaned.length === 6) {
+        cleaned = cleaned + 'FF';
+      }
+      if (cleaned.length !== 8) return null;
+      const num = parseInt(cleaned, 16);
+      if (isNaN(num)) return null;
+      return {
+        r: (num >> 24) & 255,
+        g: (num >> 16) & 255,
+        b: (num >> 8) & 255,
+        a: (num & 255) / 255,
+        formatted: '#' + cleaned.substring(0, 6).toUpperCase()
+      };
+    }
+
+    function normalizeHex(str) {
+      return '#' + str.trim().replace(/^#/, '').toUpperCase();
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      toast.querySelector('span').innerText = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 3500);
+    }
+
+    const undoStack = [];
+    const redoStack = [];
+    function snapshotState() {
+      return {
+        hexList: [...state.hexList],
+        restoreList: [...state.restoreList],
+        tolerance: state.tolerance,
+        feather: state.feather,
+        spill: state.spill,
+        restoreInteriors: state.restoreInteriors,
+        brushMask: state.brushMask ? new Float32Array(state.brushMask) : null,
+        eraseMask: state.eraseMask ? new Uint8Array(state.eraseMask) : null,
+        bucketMask: state.bucketMask ? new Uint8Array(state.bucketMask) : null
+      };
+    }
+
+    function pushHistory() {
+      undoStack.push(snapshotState());
+      if (undoStack.length > 30) undoStack.shift();
+      redoStack.length = 0;
+      updateUndoRedoUI();
+    }
+
+    function undo() {
+      if (!undoStack.length) return;
+      redoStack.push(snapshotState());
+      applyHistoryState(undoStack.pop());
+    }
+
+    function redo() {
+      if (!redoStack.length) return;
+      undoStack.push(snapshotState());
+      applyHistoryState(redoStack.pop());
+    }
+
+    function applyHistoryState(snap) {
+      state.hexList = snap.hexList;
+      state.restoreList = snap.restoreList;
+      state.tolerance = snap.tolerance;
+      state.feather = snap.feather;
+      state.spill = snap.spill;
+      state.restoreInteriors = snap.restoreInteriors;
+      state.brushMask = snap.brushMask;
+      state.eraseMask = snap.eraseMask || null;
+      state.bucketMask = snap.bucketMask;
+      if (state.mediaType === 'image' && state.imagesList[state.currentImageIdx]) {
+        const item = state.imagesList[state.currentImageIdx];
+        item.brushMask = state.brushMask;
+        item.eraseMask = state.eraseMask;
+        item.bucketMask = state.bucketMask;
+      }
+
+      toleranceSlider.value = state.tolerance;
+      toleranceValue.innerText = state.tolerance + '%';
+      featherSlider.value = state.feather;
+      featherValue.innerText = state.feather + '%';
+      spillSlider.value = state.spill;
+      spillValue.innerText = state.spill + '%';
+      restoreToggle.checked = state.restoreInteriors;
+
+      renderChips();
+      updateUndoRedoUI();
+      processCurrentFrame();
+    }
+
+    function updateUndoRedoUI() {
+      undoBtn.disabled = undoStack.length === 0;
+      redoBtn.disabled = redoStack.length === 0;
+    }
+
+    undoBtn.addEventListener('click', undo);
+    redoBtn.addEventListener('click', redo);
+
+    document.addEventListener('keydown', (e) => {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+    });
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-[var(--primary)]'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-[var(--primary)]'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-[var(--primary)]');
+      if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) handleFiles(e.target.files);
+    });
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList);
+      if (!files.length) return;
+
+      const firstFile = files[0];
+      const type = firstFile.type;
+
+      state.brushMask = null;
+      state.eraseMask = null;
+      state.bucketMask = null;
+
+      if (type === 'image/gif' || firstFile.name.toLowerCase().endsWith('.gif')) {
+        state.mediaType = 'gif';
+        state.mediaFile = firstFile;
+        await loadGifFile(firstFile);
+      } else if (type.startsWith('video/') || firstFile.name.match(/\.(mp4|webm|mov)$/i)) {
+        state.mediaType = 'video';
+        state.mediaFile = firstFile;
+        loadVideoFile(firstFile);
+      } else if (type.startsWith('image/')) {
+        state.mediaType = 'image';
+        state.imagesList = [];
+        for (const f of files) {
+          if (f.type.startsWith('image/')) {
+            const imgData = await loadImageDataFromFile(f);
+            if (imgData) state.imagesList.push(imgData);
+          }
+        }
+        if (state.imagesList.length > 0) {
+          switchImageIndex(0);
+          showToast(`Loaded ${state.imagesList.length} image(s)`);
+        }
+      } else {
+        showToast('Unsupported file format!');
+      }
+
+      updateExportOptionsVisibility();
+    }
+
+    function loadImageDataFromFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const off = document.createElement('canvas');
+            off.width = img.naturalWidth;
+            off.height = img.naturalHeight;
+            const octx = off.getContext('2d');
+            octx.drawImage(img, 0, 0);
+            const orig = octx.getImageData(0, 0, off.width, off.height);
+            resolve({
+              name: file.name,
+              img: img,
+              width: img.naturalWidth,
+              height: img.naturalHeight,
+              originalImageData: orig,
+              brushMask: null,
+              eraseMask: null,
+              bucketMask: null
+            });
+          };
+          img.onerror = () => resolve(null);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function switchImageIndex(idx) {
+      if (idx < 0 || idx >= state.imagesList.length) return;
+      state.currentImageIdx = idx;
+      const item = state.imagesList[idx];
+      state.loadedImage = item.img;
+      state.width = item.width;
+      state.height = item.height;
+      state.originalImageData = item.originalImageData;
+      state.brushMask = item.brushMask;
+      state.eraseMask = item.eraseMask || null;
+      state.bucketMask = item.bucketMask;
+      state.duration = parseFloat(imageLoopDuration.value) || 3;
+
+      mainCanvas.width = state.width;
+      mainCanvas.height = state.height;
+
+      mediaMetrics.innerText = `${state.width}×${state.height} px · Image (${idx + 1}/${state.imagesList.length})`;
+      showMediaUI();
+      fitCanvasToView();
+      processCurrentFrame();
+      renderFilmstrip();
+    }
+
+    function renderFilmstrip() {
+      if (state.imagesList.length <= 1) {
+        filmstrip.classList.add('hidden');
+        return;
+      }
+      filmstrip.classList.remove('hidden');
+      filmstrip.innerHTML = state.imagesList.map((item, i) => {
+        const active = i === state.currentImageIdx ? ' active' : '';
+        return `
+          <div class="film-thumb${active}" onclick="switchImageIndex(${i})" title="${item.name}">
+            <img src="${item.img.src}" alt="">
+            <button class="film-del" onclick="event.stopPropagation(); removeImageIndex(${i});" title="Remove">×</button>
+          </div>`;
+      }).join('');
+    }
+
+    function removeImageIndex(i) {
+      state.imagesList.splice(i, 1);
+      if (state.imagesList.length === 0) {
+        emptyState.classList.remove('hidden');
+        mainCanvas.classList.add('hidden');
+        headerActions.classList.add('hidden');
+        viewToolbar.classList.add('hidden');
+        filmstrip.classList.add('hidden');
+      } else {
+        switchImageIndex(Math.min(i, state.imagesList.length - 1));
+      }
+    }
+
+    function loadVideoFile(file) {
+      const url = URL.createObjectURL(file);
+      sourceVideo.src = url;
+      sourceVideo.muted = !state.isVideoAudioEnabled;
+      sourceVideo.loop = true;
+
+      sourceVideo.onloadedmetadata = () => {
+        state.width = sourceVideo.videoWidth;
+        state.height = sourceVideo.videoHeight;
+        state.duration = sourceVideo.duration;
+
+        mainCanvas.width = state.width;
+        mainCanvas.height = state.height;
+        mediaMetrics.innerText = `${state.width}×${state.height} px · ${state.duration.toFixed(1)}s Video`;
+
+        showMediaUI();
+        fitCanvasToView();
+        
+        sourceVideo.currentTime = 0;
+        sourceVideo.play().then(() => {
+          playIcon.classList.add('hidden');
+          pauseIcon.classList.remove('hidden');
+        }).catch(() => {});
+
+        startVideoLoop();
+        showToast('Video loaded successfully');
+      };
+    }
+
+    async function loadGifFile(file) {
+      showToast('Parsing GIF frames...');
+      const buffer = await file.arrayBuffer();
+      const uint8 = new Uint8Array(buffer);
+
+      try {
+        if (typeof omggif === 'undefined') throw new Error('omggif library not available');
+        const reader = new omggif.GifReader(uint8);
+        const numFrames = reader.numFrames();
+        state.width = reader.width;
+        state.height = reader.height;
+        state.gifFrames = [];
+        state.gifDelays = [];
+
+        mainCanvas.width = state.width;
+        mainCanvas.height = state.height;
+
+        for (let i = 0; i < numFrames; i++) {
+          const frameInfo = reader.frameInfo(i);
+          const imageData = ctx.createImageData(reader.width, reader.height);
+          reader.decodeAndBlitFrameRGBA(i, imageData.data);
+          state.gifFrames.push(imageData);
+          state.gifDelays.push(frameInfo.delay * 10 || 100);
+        }
+
+        state.duration = state.gifDelays.reduce((a, b) => a + b, 0) / 1000;
+        mediaMetrics.innerText = `${state.width}×${state.height} px · ${numFrames} frames GIF`;
+
+        showMediaUI();
+        fitCanvasToView();
+        startGifPlayback();
+        showToast(`Loaded GIF with ${numFrames} frames`);
+      } catch (err) {
+        showToast('Error parsing GIF binary file');
+        console.error(err);
+      }
+    }
+
+    function showMediaUI() {
+      emptyState.classList.add('hidden');
+      mainCanvas.classList.remove('hidden');
+      headerActions.classList.remove('hidden');
+      viewToolbar.classList.remove('hidden');
+      mediaMetrics.classList.remove('hidden');
+      
+      if (state.mediaType === 'image') {
+        mediaScrubberBar.classList.add('hidden');
+      } else {
+        mediaScrubberBar.classList.remove('hidden');
+        filmstrip.classList.add('hidden');
+      }
+
+      renderChips();
+    }
+
+    function updateExportOptionsVisibility() {
+      const fmt = exportFormat.value;
+      const isMp4 = fmt === 'mp4';
+      const isVideoOrGifFmt = fmt === 'mp4' || fmt === 'webm' || fmt === 'gif';
+
+      replacementBgWrap.classList.toggle('hidden', !isMp4);
+      replacementBgWrap.classList.toggle('flex', isMp4);
+
+      if (state.mediaType === 'image' && isVideoOrGifFmt) {
+        imageLoopOption.classList.remove('hidden');
+        imageLoopOption.classList.add('flex');
+      } else {
+        imageLoopOption.classList.add('hidden');
+      }
+    }
+
+    exportFormat.addEventListener('change', updateExportOptionsVisibility);
+    imageLoopDuration.addEventListener('change', (e) => {
+      state.duration = parseFloat(e.target.value) || 3;
+    });
+
+    function startVideoLoop() {
+      function step() {
+        if (state.mediaType === 'video' && !state.isExporting) {
+          if (!sourceVideo.paused && !sourceVideo.ended) {
+            processCurrentFrame();
+            updateTimelineUI();
+          }
+        }
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function startGifPlayback() {
+      if (state.gifTimer) clearInterval(state.gifTimer);
+      state.currentGifFrame = 0;
+
+      const animateGif = () => {
+        if (state.mediaType !== 'gif') return;
+        if (!state.isExporting) {
+          processCurrentFrame();
+          updateTimelineUI();
+
+          const delay = state.gifDelays[state.currentGifFrame] || 100;
+          state.currentGifFrame = (state.currentGifFrame + 1) % state.gifFrames.length;
+          state.gifTimer = setTimeout(animateGif, delay);
+        }
+      };
+
+      animateGif();
+    }
+
+    playPauseBtn.addEventListener('click', () => {
+      if (state.mediaType === 'video') {
+        if (sourceVideo.paused) {
+          sourceVideo.play();
+          if (customAudioEl.src) customAudioEl.play();
+          playIcon.classList.add('hidden');
+          pauseIcon.classList.remove('hidden');
+        } else {
+          sourceVideo.pause();
+          if (customAudioEl.src) customAudioEl.pause();
+          playIcon.classList.remove('hidden');
+          pauseIcon.classList.add('hidden');
+        }
+      }
+    });
+
+    scrubberSlider.addEventListener('input', (e) => {
+      const pct = parseFloat(e.target.value) / 100;
+      if (state.mediaType === 'video') {
+        sourceVideo.currentTime = pct * state.duration;
+        if (customAudioEl.src) customAudioEl.currentTime = pct * state.duration;
+        processCurrentFrame();
+      } else if (state.mediaType === 'gif') {
+        state.currentGifFrame = Math.floor(pct * state.gifFrames.length);
+        processCurrentFrame();
+      }
+    });
+
+    function updateTimelineUI() {
+      if (state.mediaType === 'video') {
+        const cur = sourceVideo.currentTime || 0;
+        const dur = state.duration || 1;
+        scrubberSlider.value = (cur / dur) * 100;
+        currentTimeText.innerText = formatTime(cur);
+        durationText.innerText = formatTime(dur);
+      } else if (state.mediaType === 'gif') {
+        const curFrame = state.currentGifFrame;
+        const total = state.gifFrames.length || 1;
+        scrubberSlider.value = (curFrame / total) * 100;
+        currentTimeText.innerText = `F${curFrame + 1}`;
+        durationText.innerText = `F${total}`;
+      }
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = Math.floor(sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function computeEdgeConnectedMask(srcData, width, height, targetColors, tol) {
+      const total = width * height;
+      const matches = new Uint8Array(total);
+      const connected = new Uint8Array(total);
+      const tolSq = tol * tol;
+
+      for (let p = 0, i = 0; p < total; p++, i += 4) {
+        const r = srcData[i], g = srcData[i + 1], b = srcData[i + 2];
+        let match = false;
+        for (let j = 0; j < targetColors.length; j++) {
+          const t = targetColors[j];
+          const dr = r - t.r, dg = g - t.g, db = b - t.b;
+          if (dr * dr + dg * dg + db * db <= tolSq) { match = true; break; }
+        }
+        matches[p] = match ? 1 : 0;
+      }
+
+      const stack = [];
+      const visit = (idx) => {
+        if (matches[idx] && !connected[idx]) { connected[idx] = 1; stack.push(idx); }
+      };
+
+      for (let x = 0; x < width; x++) { visit(x); visit((height - 1) * width + x); }
+      for (let y = 0; y < height; y++) { visit(y * width); visit(y * width + width - 1); }
+
+      while (stack.length) {
+        const idx = stack.pop();
+        const x = idx % width;
+        if (x > 0) visit(idx - 1);
+        if (x < width - 1) visit(idx + 1);
+        if (idx >= width) visit(idx - width);
+        if (idx < total - width) visit(idx + width);
+      }
+
+      return { matches, connected };
+    }
+
+    function processCurrentFrame(solidBgColor = null) {
+      if (!state.width || !state.height) return;
+
+      let frameData;
+      if (state.mediaType === 'video') {
+        ctx.drawImage(sourceVideo, 0, 0, state.width, state.height);
+        frameData = ctx.getImageData(0, 0, state.width, state.height);
+      } else if (state.mediaType === 'gif') {
+        const srcFrame = state.gifFrames[state.currentGifFrame];
+        if (!srcFrame) return;
+        frameData = new ImageData(new Uint8ClampedArray(srcFrame.data), state.width, state.height);
+      } else if (state.mediaType === 'image') {
+        if (!state.originalImageData) return;
+        frameData = new ImageData(new Uint8ClampedArray(state.originalImageData.data), state.width, state.height);
+      }
+
+      if (state.showingOriginal) {
+        ctx.putImageData(frameData, 0, 0);
+        return;
+      }
+
+      const data = frameData.data;
+      const targetColors = state.hexList.map(h => parseHexToRGBA(h)).filter(Boolean);
+      const restoreColors = state.restoreList.map(h => parseHexToRGBA(h)).filter(Boolean);
+      const solidBg = solidBgColor ? parseHexToRGBA(solidBgColor) : null;
+
+      if (targetColors.length > 0) {
+        const tol = (state.tolerance / 100) * 441.67;
+        const feather = (state.feather / 100) * 441.67;
+        const spillFactor = state.spill / 100;
+
+        let edgeMask = null;
+        if (state.restoreInteriors) {
+          edgeMask = computeEdgeConnectedMask(data, state.width, state.height, targetColors, tol);
+        }
+
+        for (let i = 0; i < data.length; i += 4) {
+          const pxIdx = i >> 2;
+          const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+
+          let isProtected = false;
+          for (let j = 0; j < restoreColors.length; j++) {
+            const t = restoreColors[j];
+            const dist = Math.sqrt((r - t.r) ** 2 + (g - t.g) ** 2 + (b - t.b) ** 2);
+            if (dist <= tol) { isProtected = true; break; }
+          }
+          if (isProtected) continue;
+
+          let minDist = Infinity;
+          let matchedTarget = null;
+          for (let j = 0; j < targetColors.length; j++) {
+            const t = targetColors[j];
+            const dist = Math.sqrt((r - t.r) ** 2 + (g - t.g) ** 2 + (b - t.b) ** 2);
+            if (dist < minDist) { minDist = dist; matchedTarget = t; }
+          }
+
+          if (minDist <= tol) {
+            if (state.restoreInteriors && edgeMask.matches[pxIdx] && !edgeMask.connected[pxIdx]) {
+              data[i + 3] = a;
+            } else if (feather > 0 && minDist > (tol - feather)) {
+              const alphaScale = (minDist - (tol - feather)) / feather;
+              data[i + 3] = Math.round(a * alphaScale);
+            } else {
+              data[i + 3] = 0;
+            }
+
+            if (spillFactor > 0 && matchedTarget) {
+              data[i] = Math.round(r * (1 - spillFactor) + (r * spillFactor * 0.5));
+              data[i + 1] = Math.round(g * (1 - spillFactor) + (g * spillFactor * 0.5));
+              data[i + 2] = Math.round(b * (1 - spillFactor) + (b * spillFactor * 0.5));
+            }
+          }
+
+          if (solidBg && data[i + 3] < 255) {
+            const alpha = data[i + 3] / 255;
+            const invAlpha = 1 - alpha;
+            data[i] = Math.round(data[i] * alpha + solidBg.r * invAlpha);
+            data[i + 1] = Math.round(data[i + 1] * alpha + solidBg.g * invAlpha);
+            data[i + 2] = Math.round(data[i + 2] * alpha + solidBg.b * invAlpha);
+            data[i + 3] = 255;
+          }
+        }
+      } else if (solidBg) {
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 255) {
+            const alpha = data[i + 3] / 255;
+            const invAlpha = 1 - alpha;
+            data[i] = Math.round(data[i] * alpha + solidBg.r * invAlpha);
+            data[i + 1] = Math.round(data[i + 1] * alpha + solidBg.g * invAlpha);
+            data[i + 2] = Math.round(data[i + 2] * alpha + solidBg.b * invAlpha);
+            data[i + 3] = 255;
+          }
+        }
+      }
+
+      if (state.bucketMask) {
+        const totalPx = state.width * state.height;
+        for (let p = 0; p < totalPx; p++) {
+          if (state.bucketMask[p] > 0) data[p * 4 + 3] = 0;
+        }
+      }
+
+      if (state.eraseMask) {
+        const totalPx = state.width * state.height;
+        for (let p = 0; p < totalPx; p++) {
+          if (state.eraseMask[p] > 0) data[p * 4 + 3] = 0;
+        }
+      }
+
+      if (state.brushMask && state.originalImageData) {
+        const totalPx = state.width * state.height;
+        const origData = state.originalImageData.data;
+        for (let p = 0; p < totalPx; p++) {
+          if (state.brushMask[p] > 0) {
+            const idx = p * 4;
+            data[idx] = origData[idx];
+            data[idx + 1] = origData[idx + 1];
+            data[idx + 2] = origData[idx + 2];
+            data[idx + 3] = origData[idx + 3];
+          }
+        }
+      }
+
+      ctx.putImageData(frameData, 0, 0);
+    }
+
+    function deactivateAllTools() {
+      state.isBrushActive = false;
+      state.isEraserActive = false;
+      state.isBucketActive = false;
+      state.isEyedropperActive = false;
+      restoreBrushBtn.classList.remove('active', 'active-restore');
+      eraserBtn.classList.remove('active', 'active-erase');
+      bucketBtn.classList.remove('active');
+      eyedropperBtn.classList.remove('active');
+      brushControlsWrap.classList.add('hidden');
+      brushCursor.classList.add('hidden');
+      brushCursor.classList.remove('erase-mode');
+    }
+
+    function updateBrushControlsUI() {
+      const painting = state.isBrushActive || state.isEraserActive;
+      brushControlsWrap.classList.toggle('hidden', !painting);
+      if (state.isEraserActive) {
+        brushSizeLabel.innerText = 'Eraser Size';
+        brushSizeText.className = 'font-mono text-[var(--danger)] font-bold';
+        brushCursor.classList.add('erase-mode');
+      } else if (state.isBrushActive) {
+        brushSizeLabel.innerText = 'Brush Size';
+        brushSizeText.className = 'font-mono text-[var(--success)] font-bold';
+        brushCursor.classList.remove('erase-mode');
+      }
+      brushSizeText.innerText = state.brushSize + 'px';
+    }
+
+    restoreBrushBtn.addEventListener('click', () => {
+      const turnOn = !state.isBrushActive;
+      deactivateAllTools();
+      if (turnOn) {
+        state.isBrushActive = true;
+        restoreBrushBtn.classList.add('active', 'active-restore');
+        updateBrushControlsUI();
+      }
+      updateCanvasCursor();
+    });
+
+    eraserBtn.addEventListener('click', () => {
+      const turnOn = !state.isEraserActive;
+      deactivateAllTools();
+      if (turnOn) {
+        state.isEraserActive = true;
+        eraserBtn.classList.add('active', 'active-erase');
+        updateBrushControlsUI();
+      }
+      updateCanvasCursor();
+    });
+
+    bucketBtn.addEventListener('click', () => {
+      const turnOn = !state.isBucketActive;
+      deactivateAllTools();
+      if (turnOn) {
+        state.isBucketActive = true;
+        bucketBtn.classList.add('active');
+      }
+      updateCanvasCursor();
+    });
+
+    eyedropperBtn.addEventListener('click', () => {
+      if ('EyeDropper' in window) {
+        const eye = new EyeDropper();
+        eye.open().then(res => addHexCode(res.sRGBHex)).catch(() => {});
+      } else {
+        const turnOn = !state.isEyedropperActive;
+        deactivateAllTools();
+        if (turnOn) {
+          state.isEyedropperActive = true;
+          eyedropperBtn.classList.add('active');
+        }
+        updateCanvasCursor();
+      }
+    });
+
+    brushSizeSlider.addEventListener('input', (e) => {
+      state.brushSize = parseInt(e.target.value);
+      brushSizeText.innerText = state.brushSize + 'px';
+    });
+
+    clearBrushBtn.addEventListener('click', () => {
+      pushHistory();
+      state.brushMask = null;
+      state.eraseMask = null;
+      syncMasksToCurrentImage();
+      processCurrentFrame();
+      showToast('Manual strokes cleared');
+    });
+
+    function updateCanvasCursor() {
+      if (state.isBrushActive || state.isEraserActive) {
+        mainCanvas.style.cursor = 'none';
+      } else if (state.isBucketActive || state.isEyedropperActive) {
+        mainCanvas.style.cursor = 'crosshair';
+        brushCursor.classList.add('hidden');
+      } else {
+        mainCanvas.style.cursor = 'default';
+        brushCursor.classList.add('hidden');
+      }
+    }
+
+    function canvasCoordsFromEvent(e) {
+      const rect = mainCanvas.getBoundingClientRect();
+      const scaleX = mainCanvas.width / rect.width;
+      const scaleY = mainCanvas.height / rect.height;
+      return {
+        x: Math.floor((e.clientX - rect.left) * scaleX),
+        y: Math.floor((e.clientY - rect.top) * scaleY)
+      };
+    }
+
+    mainCanvas.addEventListener('pointerdown', (e) => {
+      const { x, y } = canvasCoordsFromEvent(e);
+
+      if (state.isEyedropperActive) {
+        const pix = ctx.getImageData(x, y, 1, 1).data;
+        const hex = '#' + [pix[0], pix[1], pix[2]].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+        addHexCode(hex);
+        state.isEyedropperActive = false;
+        eyedropperBtn.classList.remove('active');
+        updateCanvasCursor();
+      } else if (state.isBucketActive) {
+        applyBucketFill(x, y);
+      } else if (state.isBrushActive || state.isEraserActive) {
+        pushHistory();
+        state.isPainting = true;
+        mainCanvas.setPointerCapture(e.pointerId);
+        paintManualStroke(x, y);
+      }
+    });
+
+    mainCanvas.addEventListener('pointermove', (e) => {
+      if (state.isBrushActive || state.isEraserActive) {
+        const diam = state.brushSize * 2 * state.zoom;
+        brushCursor.style.width = diam + 'px';
+        brushCursor.style.height = diam + 'px';
+        brushCursor.style.left = e.clientX + 'px';
+        brushCursor.style.top = e.clientY + 'px';
+        brushCursor.classList.toggle('erase-mode', state.isEraserActive);
+        brushCursor.classList.remove('hidden');
+
+        if (state.isPainting) {
+          const { x, y } = canvasCoordsFromEvent(e);
+          paintManualStroke(x, y);
+        }
+      }
+    });
+
+    mainCanvas.addEventListener('pointerup', (e) => {
+      if (state.isPainting) {
+        state.isPainting = false;
+        if (mainCanvas.hasPointerCapture(e.pointerId)) mainCanvas.releasePointerCapture(e.pointerId);
+      }
+    });
+
+    mainCanvas.addEventListener('pointerleave', () => {
+      if (!state.isPainting) brushCursor.classList.add('hidden');
+    });
+
+    function syncMasksToCurrentImage() {
+      if (state.mediaType !== 'image' || !state.imagesList[state.currentImageIdx]) return;
+      const item = state.imagesList[state.currentImageIdx];
+      item.brushMask = state.brushMask;
+      item.eraseMask = state.eraseMask;
+      item.bucketMask = state.bucketMask;
+    }
+
+    function paintManualStroke(cx, cy) {
+      const w = state.width, h = state.height;
+      const R = state.brushSize;
+      const R2 = R * R;
+      const x0 = Math.max(0, cx - R), x1 = Math.min(w - 1, cx + R);
+      const y0 = Math.max(0, cy - R), y1 = Math.min(h - 1, cy + R);
+
+      if (state.isBrushActive) {
+        if (!state.brushMask) state.brushMask = new Float32Array(w * h);
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            if ((x - cx) ** 2 + (y - cy) ** 2 <= R2) {
+              const p = y * w + x;
+              state.brushMask[p] = 1;
+              if (state.eraseMask) state.eraseMask[p] = 0;
+            }
+          }
+        }
+      } else if (state.isEraserActive) {
+        if (!state.eraseMask) state.eraseMask = new Uint8Array(w * h);
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            if ((x - cx) ** 2 + (y - cy) ** 2 <= R2) {
+              const p = y * w + x;
+              state.eraseMask[p] = 1;
+              if (state.brushMask) state.brushMask[p] = 0;
+            }
+          }
+        }
+      }
+      syncMasksToCurrentImage();
+      processCurrentFrame();
+    }
+
+    function applyBucketFill(x, y) {
+      const w = state.width, h = state.height;
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      pushHistory();
+
+      const src = ctx.getImageData(0, 0, w, h).data;
+      const seed = y * w + x;
+      const si = seed * 4;
+      const seedR = src[si], seedG = src[si + 1], seedB = src[si + 2];
+      const tol = (state.tolerance / 100) * 441.67;
+      const tolSq = tol * tol;
+
+      if (!state.bucketMask) state.bucketMask = new Uint8Array(w * h);
+      const visited = new Uint8Array(w * h);
+      const stack = [seed];
+      visited[seed] = 1;
+      state.bucketMask[seed] = 1;
+
+      while (stack.length) {
+        const idx = stack.pop();
+        const xp = idx % w;
+
+        const add = (n) => {
+          if (visited[n]) return;
+          visited[n] = 1;
+          const ni = n * 4;
+          const dr = src[ni] - seedR, dg = src[ni + 1] - seedG, db = src[ni + 2] - seedB;
+          if (dr * dr + dg * dg + db * db <= tolSq) {
+            state.bucketMask[n] = 1;
+            stack.push(n);
+          }
+        };
+
+        if (xp > 0) add(idx - 1);
+        if (xp < w - 1) add(idx + 1);
+        if (idx >= w) add(idx - w);
+        if (idx < w * h - w) add(idx + w);
+      }
+
+      syncMasksToCurrentImage();
+      processCurrentFrame();
+      showToast('Bucket region removed');
+    }
+
+    function addHexCode(str) {
+      const parsed = parseHexToRGBA(str);
+      if (!parsed) { showToast('Invalid Hex color'); return; }
+      const hex = normalizeHex(str);
+      if (state.hexList.includes(hex)) return;
+      pushHistory();
+      state.hexList.push(hex);
+      renderChips();
+      processCurrentFrame();
+    }
+
+    function addPresetHex(hex) { addHexCode(hex); }
+
+    function removeHexCode(idx) {
+      pushHistory();
+      state.hexList.splice(idx, 1);
+      renderChips();
+      processCurrentFrame();
+    }
+
+    addHexBtn.addEventListener('click', () => { if (hexInput.value) { addHexCode(hexInput.value); hexInput.value = ''; } });
+    hexInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && hexInput.value) { addHexCode(hexInput.value); hexInput.value = ''; } });
+    nativeColorPicker.addEventListener('input', (e) => addHexCode(e.target.value));
+    clearAllHexes.addEventListener('click', () => { pushHistory(); state.hexList = []; renderChips(); processCurrentFrame(); });
+
+    addRestoreHexBtn.addEventListener('click', () => {
+      if (restoreHexInput.value) {
+        const hex = normalizeHex(restoreHexInput.value);
+        if (!state.restoreList.includes(hex)) {
+          pushHistory();
+          state.restoreList.push(hex);
+          renderChips();
+          processCurrentFrame();
+        }
+        restoreHexInput.value = '';
+      }
+    });
+
+    function renderChips() {
+      hexChipList.innerHTML = state.hexList.length === 0 ? '<span class="text-xs text-[var(--text-muted)] italic">No removal colors selected</span>' :
+        state.hexList.map((h, i) => `
+          <div class="chip bg-orange-500/10 border border-orange-500/30 text-[var(--text-main)]">
+            <span class="w-3.5 h-3.5 rounded border border-white/20 inline-block" style="background:${h}"></span>
+            <span>${h}</span>
+            <button onclick="removeHexCode(${i})" class="text-[var(--text-muted)] hover:text-red-400 font-bold ml-1">×</button>
+          </div>`).join('');
+
+      restoreHexChipList.innerHTML = state.restoreList.length === 0 ? '<span class="text-xs text-[var(--text-muted)] italic">No protected colors</span>' :
+        state.restoreList.map((h, i) => `
+          <div class="chip bg-green-500/10 border border-green-500/30 text-green-500">
+            <span class="w-3.5 h-3.5 rounded border border-white/20 inline-block" style="background:${h}"></span>
+            <span>${h}</span>
+            <button onclick="state.restoreList.splice(${i},1); renderChips(); processCurrentFrame();" class="text-stone-400 hover:text-red-400 font-bold ml-1">×</button>
+          </div>`).join('');
+    }
+
+    toleranceSlider.addEventListener('input', (e) => {
+      state.tolerance = parseInt(e.target.value);
+      toleranceValue.innerText = state.tolerance + '%';
+      processCurrentFrame();
+    });
+    featherSlider.addEventListener('input', (e) => {
+      state.feather = parseInt(e.target.value);
+      featherValue.innerText = state.feather + '%';
+      processCurrentFrame();
+    });
+    spillSlider.addEventListener('input', (e) => {
+      state.spill = parseInt(e.target.value);
+      spillValue.innerText = state.spill + '%';
+      processCurrentFrame();
+    });
+    restoreToggle.addEventListener('change', (e) => {
+      state.restoreInteriors = e.target.checked;
+      processCurrentFrame();
+    });
+
+    videoAudioToggle.addEventListener('change', (e) => {
+      state.isVideoAudioEnabled = e.target.checked;
+      sourceVideo.muted = !state.isVideoAudioEnabled;
+      showToast(state.isVideoAudioEnabled ? 'Video audio unmuted' : 'Video audio muted');
+    });
+
+    audioUploadBtn.addEventListener('click', () => audioFileInput.click());
+    audioFileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) {
+        const file = e.target.files[0];
+        state.customAudioFile = file;
+        customAudioEl.src = URL.createObjectURL(file);
+        audioFileName.innerText = file.name;
+        audioTrackInfo.classList.remove('hidden');
+        audioTrackInfo.classList.add('flex');
+        showToast('Audio track attached');
+      }
+    });
+
+    removeAudioBtn.addEventListener('click', () => {
+      state.customAudioFile = null;
+      customAudioEl.src = '';
+      audioTrackInfo.classList.add('hidden');
+      showToast('Audio track removed');
+    });
+
+    function setCanvasBg(className) {
+      const vp = document.getElementById('canvasViewport');
+      vp.className = `flex-1 relative border border-[var(--border)] rounded-2xl overflow-hidden flex items-center justify-center transition-colors ${className}`;
+    }
+
+    function fitCanvasToView() {
+      const vp = document.getElementById('canvasViewport');
+      const scaleX = (vp.clientWidth - 40) / state.width;
+      const scaleY = (vp.clientHeight - 40) / state.height;
+      state.zoom = Math.min(Math.min(scaleX, scaleY), 1);
+      updateZoomUI();
+    }
+
+    function updateZoomUI() {
+      mainCanvas.style.transform = `scale(${state.zoom})`;
+      document.getElementById('zoomLevelText').innerText = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    document.getElementById('zoomInBtn').addEventListener('click', () => { state.zoom = Math.min(state.zoom * 1.25, 4); updateZoomUI(); });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => { state.zoom = Math.max(state.zoom / 1.25, 0.2); updateZoomUI(); });
+    document.getElementById('zoomResetBtn').addEventListener('click', fitCanvasToView);
+
+    document.getElementById('showResultBtn').addEventListener('click', (e) => {
+      state.showingOriginal = false;
+      e.target.className = 'px-3 py-1 text-xs font-bold rounded-md bg-[var(--primary)] text-white';
+      document.getElementById('showOriginalBtn').className = 'px-3 py-1 text-xs font-bold rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)]';
+      processCurrentFrame();
+    });
+    document.getElementById('showOriginalBtn').addEventListener('click', (e) => {
+      state.showingOriginal = true;
+      e.target.className = 'px-3 py-1 text-xs font-bold rounded-md bg-[var(--primary)] text-white';
+      document.getElementById('showResultBtn').className = 'px-3 py-1 text-xs font-bold rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)]';
+      processCurrentFrame();
+    });
+
+    exportBtn.addEventListener('click', async () => {
+      if (!state.mediaType) { showToast('Import media first'); return; }
+      if (state.isExporting) return;
+
+      const fmt = exportFormat.value;
+      state.isExporting = true;
+      exportBtn.disabled = true;
+      exportBtn.classList.add('opacity-50');
+
+      try {
+        if (fmt === 'png' || fmt === 'jpeg' || fmt === 'webp') {
+          exportAsImage(fmt);
+        } else if (fmt === 'gif') {
+          await exportAsGif();
+        } else {
+          await exportAsVideo(fmt);
+        }
+      } catch (err) {
+        console.error('Export Error:', err);
+        showToast('Export failed. Check browser console.');
+      } finally {
+        state.isExporting = false;
+        exportBtn.disabled = false;
+        exportBtn.classList.remove('opacity-50');
+      }
+    });
+
+    function exportAsImage(format) {
+      const solidBg = format === 'jpeg' ? replacementBgColor.value : null;
+      processCurrentFrame(solidBg);
+      const mime = 'image/' + (format === 'jpeg' ? 'jpeg' : format);
+      const url = mainCanvas.toDataURL(mime, 0.95);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `keyed-image.${format === 'jpeg' ? 'jpg' : format}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast(`${format.toUpperCase()} image exported!`);
+    }
+
+    async function exportAsVideo(format) {
+      showToast('Preparing video recorder & audio graph...');
+      
+      const isMp4 = format === 'mp4';
+      const solidBg = isMp4 ? replacementBgColor.value : null;
+
+      let audioCtx = null;
+      let audioDest = null;
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioDest = audioCtx.createMediaStreamDestination();
+
+        if (state.isVideoAudioEnabled && state.mediaType === 'video') {
+          const vSource = audioCtx.createMediaElementSource(sourceVideo);
+          vSource.connect(audioDest);
+        }
+        if (state.customAudioFile) {
+          const aSource = audioCtx.createMediaElementSource(customAudioEl);
+          aSource.connect(audioDest);
+        }
+      } catch (e) {
+        console.warn('Audio graph connection warning:', e);
+      }
+
+      let mime = 'video/webm;codecs=vp9';
+      if (isMp4) {
+        if (MediaRecorder.isTypeSupported('video/mp4')) mime = 'video/mp4';
+        else if (MediaRecorder.isTypeSupported('video/webm;codecs=h264')) mime = 'video/webm;codecs=h264';
+        else mime = 'video/webm';
+      } else {
+        if (!MediaRecorder.isTypeSupported(mime)) {
+          if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8')) mime = 'video/webm;codecs=vp8';
+          else mime = 'video/webm';
+        }
+      }
+
+      const stream = mainCanvas.captureStream(30);
+      if (audioDest && audioDest.stream.getAudioTracks().length > 0) {
+        audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+      }
+
+      let recorder;
+      try {
+        recorder = new MediaRecorder(stream, { mimeType: mime });
+      } catch (e) {
+        recorder = new MediaRecorder(stream);
+      }
+
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+      const exportPromise = new Promise((resolve) => {
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `keyed-motion.${isMp4 ? 'mp4' : 'webm'}`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          if (audioCtx) audioCtx.close();
+          showToast('Video export complete!');
+          resolve();
+        };
+      });
+
+      recorder.start();
+
+      if (state.mediaType === 'video') {
+        sourceVideo.pause();
+        sourceVideo.loop = false;
+        sourceVideo.currentTime = 0;
+        if (customAudioEl.src) { customAudioEl.currentTime = 0; customAudioEl.play().catch(() => {}); }
+
+        await new Promise(r => setTimeout(r, 150));
+
+        await new Promise((resolveRender) => {
+          let lastPct = -1;
+
+          function step() {
+            processCurrentFrame(solidBg);
+            
+            const cur = sourceVideo.currentTime;
+            const dur = sourceVideo.duration || 1;
+            const pct = Math.floor((cur / dur) * 100);
+
+            if (pct !== lastPct && pct <= 100) {
+              showToast(`Exporting Video... ${pct}%`);
+              lastPct = pct;
+            }
+
+            if (sourceVideo.ended || cur >= (dur - 0.05)) {
+              setTimeout(() => {
+                recorder.stop();
+                sourceVideo.loop = true;
+                resolveRender();
+              }, 200);
+            } else {
+              requestAnimationFrame(step);
+            }
+          }
+
+          sourceVideo.play().then(() => {
+            requestAnimationFrame(step);
+          }).catch(err => {
+            console.error('Playback error during export:', err);
+            recorder.stop();
+            sourceVideo.loop = true;
+            resolveRender();
+          });
+        });
+
+      } else {
+        // Still Image or GIF conversion to Video duration loop
+        const durationSec = state.duration || parseFloat(imageLoopDuration.value) || 3;
+        const totalFrames = Math.floor(durationSec * 30);
+        
+        if (customAudioEl.src) {
+          customAudioEl.currentTime = 0;
+          customAudioEl.play().catch(() => {});
+        }
+
+        for (let i = 0; i < totalFrames; i++) {
+          processCurrentFrame(solidBg);
+          showToast(`Encoding video frames... ${Math.floor(((i + 1) / totalFrames) * 100)}%`);
+          await new Promise(r => setTimeout(r, 33));
+        }
+        recorder.stop();
+      }
+
+      await exportPromise;
+    }
+
+    async function exportAsGif() {
+      showToast('Rendering GIF frames...');
+      const processedFrames = [];
+
+      if (state.mediaType === 'gif') {
+        const total = state.gifFrames.length;
+        for (let i = 0; i < total; i++) {
+          state.currentGifFrame = i;
+          processCurrentFrame();
+          processedFrames.push(mainCanvas.toDataURL('image/png'));
+          showToast(`Processing frames... ${Math.floor(((i + 1) / total) * 100)}%`);
+        }
+      } else if (state.mediaType === 'video') {
+        const sampleFps = 10;
+        const totalFrames = Math.max(1, Math.floor((state.duration || 2) * sampleFps));
+        sourceVideo.pause();
+
+        for (let i = 0; i < totalFrames; i++) {
+          sourceVideo.currentTime = i / sampleFps;
+          await new Promise(r => setTimeout(r, 50));
+          processCurrentFrame();
+          processedFrames.push(mainCanvas.toDataURL('image/png'));
+          showToast(`Sampling frames... ${Math.floor(((i + 1) / totalFrames) * 100)}%`);
+        }
+      } else {
+        // Still image loop to GIF
+        processCurrentFrame();
+        processedFrames.push(mainCanvas.toDataURL('image/png'));
+      }
+
+      showToast('Encoding transparent GIF...');
+
+      if (window.gifshot) {
+        gifshot.createGIF({
+          images: processedFrames,
+          gifWidth: state.width,
+          gifHeight: state.height,
+          interval: 0.1,
+          numWorkers: 2
+        }, function (obj) {
+          if (!obj.error) {
+            const a = document.createElement('a');
+            a.href = obj.image;
+            a.download = 'keyed-motion.gif';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('GIF export complete!');
+          } else {
+            fallbackOmggifExport();
+          }
+        });
+      } else {
+        fallbackOmggifExport();
+      }
+    }
+
+    function fallbackOmggifExport() {
+      try {
+        showToast('Encoding GIF with native Omggif engine...');
+        const buf = new Uint8Array(state.width * state.height * 20);
+        const writer = new omggif.GifWriter(buf, state.width, state.height, { loop: 0 });
+
+        const tmpCanvas = document.createElement('canvas');
+        tmpCanvas.width = state.width;
+        tmpCanvas.height = state.height;
+        const tmpCtx = tmpCanvas.getContext('2d');
+
+        const total = state.mediaType === 'gif' ? state.gifFrames.length : 1;
+        for (let i = 0; i < total; i++) {
+          if (state.mediaType === 'gif') state.currentGifFrame = i;
+          processCurrentFrame();
+          tmpCtx.drawImage(mainCanvas, 0, 0);
+          const imgData = tmpCtx.getImageData(0, 0, state.width, state.height);
+          
+          const palette = [0x000000, 0xFF0000, 0x00FF00, 0x0000FF, 0xFFFFFF];
+          const indexedPixels = new Uint8Array(state.width * state.height);
+          for (let p = 0; p < indexedPixels.length; p++) {
+            indexedPixels[p] = imgData.data[p * 4 + 3] < 128 ? 0 : 4;
+          }
+          writer.addFrame(0, 0, state.width, state.height, indexedPixels, { palette: palette, delay: 10 });
+        }
+
+        const gifBytes = buf.subarray(0, writer.end());
+        const blob = new Blob([gifBytes], { type: 'image/gif' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'keyed-motion.gif';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('GIF export complete!');
+      } catch (e) {
+        showToast('Exported keyed frame PNG as fallback');
+        exportAsImage('png');
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      if (state.width && state.height) fitCanvasToView();
+    });
+  </script>
+</body>
+</html>
