@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tada — paste HTML, edit everything</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0B0B0B;
+  --ink-2:#4A4B54;
+  --ink-3:#8B8D97;
+  --paper:#FFFFFF;
+  --paper-2:#F6F6F8;
+  --paper-3:#EEEFF2;
+  --border:#E2E3E9;
+  --border-strong:#D4D6DE;
+  --yellow:#FFD400;
+  --yellow-deep:#F0C400;
+  --yellow-tint:#FFF6D8;
+  --yellow-ring:rgba(255,212,0,.45);
+  --red:#E5484D;
+  --red-tint:#FDECEC;
+  --blue:#2F6FED;
+  --green:#12874B;
+  --rail-l:268px;
+  --rail-r:346px;
+  --bar:60px;
+  --r-sm:8px;
+  --r-md:10px;
+  --r-lg:14px;
+  --r-xl:18px;
+  --shadow-xs:0 1px 2px rgba(15,15,20,.05);
+  --shadow-sm:0 1px 2px rgba(15,15,20,.04),0 4px 10px rgba(15,15,20,.06);
+  --shadow-md:0 2px 6px rgba(15,15,20,.06),0 10px 28px rgba(15,15,20,.10);
+  --shadow-lg:0 8px 16px rgba(15,15,20,.08),0 28px 64px rgba(15,15,20,.20);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:'Archivo',system-ui,sans-serif;
+  background:var(--paper-2);
+  color:var(--ink);
+  font-size:13px;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border:2px solid var(--paper-2);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:var(--ink-3)}
+
+/* ───────── shell ───────── */
+.app{display:grid;grid-template-rows:var(--bar) 1fr;height:100%}
+.topbar{
+  display:flex;align-items:center;gap:10px;padding:0 16px;
+  background:var(--paper);border-bottom:1px solid var(--border);
+  position:relative;z-index:40;
+}
+.brand{display:flex;align-items:center;gap:10px;padding-right:16px;margin-right:4px;height:100%}
+.brand .mark{
+  width:32px;height:32px;background:var(--ink);border-radius:var(--r-md);
+  display:grid;place-items:center;
+}
+.brand .name{font-weight:800;font-size:19px;letter-spacing:-.03em}
+.brand .name span{color:var(--yellow-deep);-webkit-text-stroke:.4px var(--ink)}
+.tag{font-family:'Space Mono',monospace;font-size:10px;color:var(--ink-3);letter-spacing:-.01em;margin-top:1px}
+
+.group{display:flex;align-items:center;gap:6px}
+.sep{width:1px;height:24px;background:var(--border)}
+.spacer{flex:1}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;
+  background:var(--paper);border:1px solid var(--border);border-radius:var(--r-md);
+  font-weight:600;font-size:12px;color:var(--ink);
+  box-shadow:var(--shadow-xs);transition:background .12s,border-color .12s,box-shadow .12s,transform .06s;
+  white-space:nowrap;
+}
+.btn:hover{background:var(--paper-2);border-color:var(--border-strong)}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn.yellow{background:var(--yellow);border-color:var(--yellow-deep);color:var(--ink)}
+.btn.yellow:hover{background:var(--yellow-deep)}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.dark:hover{background:#26272C}
+.btn.ghost{border-color:transparent;box-shadow:none;background:transparent}
+.btn.ghost:hover{background:var(--paper-3);border-color:transparent}
+.btn.icon{width:34px;padding:0;justify-content:center}
+.btn.sm{height:28px;padding:0 9px;font-size:11px;border-radius:var(--r-sm)}
+.btn.on{background:var(--yellow-tint);border-color:var(--yellow-deep)}
+
+.segment{display:flex;border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--shadow-xs);background:var(--paper);padding:2px;gap:2px}
+.segment button{height:26px;padding:0 10px;background:transparent;border:0;border-radius:calc(var(--r-md) - 3px);font-weight:600;font-size:11px;color:var(--ink-2);display:flex;align-items:center;gap:5px}
+.segment button.on{background:var(--ink);color:var(--paper)}
+.segment button:hover:not(.on){background:var(--paper-2);color:var(--ink)}
+
+.main{display:grid;grid-template-columns:var(--rail-l) 1fr var(--rail-r);min-height:0}
+.rail{background:var(--paper);display:flex;flex-direction:column;min-height:0}
+.rail.left{border-right:1px solid var(--border)}
+.rail.right{border-left:1px solid var(--border)}
+body.zen .rail{display:none}
+body.zen .main{grid-template-columns:1fr}
+
+.railhead{
+  height:38px;flex:0 0 38px;display:flex;align-items:center;gap:7px;padding:0 14px;
+  border-bottom:1px solid var(--border);background:var(--paper);
+  font-weight:700;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);
+}
+.railhead svg{opacity:.55}
+.railhead .spacer{flex:1}
+.railbody{overflow:auto;flex:1;min-height:0}
+
+/* ───────── layers ───────── */
+.tree{padding:8px}
+.node{display:flex;align-items:center;gap:5px;height:28px;padding-right:8px;padding-left:2px;border-radius:var(--r-sm);cursor:pointer;font-size:12px;position:relative}
+.node:hover{background:var(--paper-2)}
+.node.sel{background:var(--yellow-tint)}
+.node.sel .node-tag{color:var(--ink)}
+.node .twist{width:14px;height:14px;flex:0 0 14px;display:grid;place-items:center;opacity:.5}
+.node .twist svg{transition:transform .12s}
+.node.closed .twist svg{transform:rotate(-90deg)}
+.node .dot{width:5px;height:5px;border-radius:50%;background:var(--ink-3);flex:0 0 5px}
+.node.sel .dot{background:var(--yellow-deep)}
+.node-tag{font-family:'Space Mono',monospace;font-weight:700;font-size:11px;color:var(--ink-2)}
+.node-label{color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.node.sel .node-label{color:var(--ink-2)}
+.node .eye{opacity:0;flex:0 0 auto;width:20px;height:20px;border-radius:var(--r-sm);display:grid;place-items:center;border:0;background:transparent}
+.node .eye:hover{background:var(--paper-3)}
+.node:hover .eye,.node.sel .eye,.node.hidden .eye{opacity:.7}
+.node.hidden{opacity:.4}
+.kids{overflow:hidden}
+.kids.closed{display:none}
+
+/* ───────── stage ───────── */
+.stage{
+  position:relative;min-width:0;overflow:auto;
+  background-color:var(--paper-2);
+  background-image:radial-gradient(var(--border) 1px,transparent 1px);
+  background-size:20px 20px;
+  display:flex;justify-content:center;padding:32px 32px 66px;
+}
+.frame-wrap{position:relative;transform-origin:top center;flex:0 0 auto}
+.frame-shell{border-radius:var(--r-lg);box-shadow:var(--shadow-md);background:#fff;position:relative;overflow:hidden;border:1px solid var(--border)}
+#frame{display:block;border:0;background:#fff;width:1180px;height:760px}
+.overlay{position:absolute;inset:0;pointer-events:none;z-index:5}
+.hi{position:absolute;border:calc(2px * var(--iz)) solid var(--blue);border-radius:calc(4px * var(--iz));pointer-events:none;display:none}
+.hi.hover{border-style:dashed;border-color:var(--ink-3)}
+.hi.sel{border-color:var(--blue)}
+.badge{
+  position:absolute;top:calc(-22px * var(--iz));left:calc(-1px * var(--iz));
+  background:var(--blue);color:#fff;font-family:'Space Mono',monospace;font-weight:700;
+  font-size:calc(10px * var(--iz));line-height:1;padding:calc(4px * var(--iz)) calc(7px * var(--iz));
+  border-radius:calc(5px * var(--iz)) calc(5px * var(--iz)) calc(5px * var(--iz)) 0;
+  white-space:nowrap;
+}
+.hnd{
+  position:absolute;width:calc(10px * var(--iz));height:calc(10px * var(--iz));
+  background:#fff;border:calc(2px * var(--iz)) solid var(--blue);border-radius:50%;pointer-events:auto;z-index:6;
+  box-shadow:0 1px 3px rgba(15,15,20,.25);
+}
+.hnd[data-h="nw"]{cursor:nwse-resize}.hnd[data-h="ne"]{cursor:nesw-resize}
+.hnd[data-h="sw"]{cursor:nesw-resize}.hnd[data-h="se"]{cursor:nwse-resize}
+.hnd[data-h="n"],.hnd[data-h="s"]{cursor:ns-resize}
+.hnd[data-h="e"],.hnd[data-h="w"]{cursor:ew-resize}
+body.preview .overlay{display:none}
+.stagebar{
+  position:absolute;left:0;right:0;bottom:0;height:34px;background:var(--paper);
+  border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 14px;
+  font-family:'Space Mono',monospace;font-size:11px;z-index:20;color:var(--ink-2);
+}
+.stagebar b{font-weight:700}
+.crumbs{display:flex;align-items:center;gap:4px;overflow:hidden;flex:1}
+.crumb{border:0;background:transparent;font-family:'Space Mono',monospace;font-size:11px;padding:3px 7px;border-radius:var(--r-sm);white-space:nowrap;color:var(--ink-2)}
+.crumb:hover{background:var(--yellow-tint);color:var(--ink)}
+.crumb.last{font-weight:700;background:var(--paper-3);color:var(--ink)}
+.crumbs .sl{opacity:.35}
+
+/* ───────── inspector ───────── */
+.sec{border-bottom:1px solid var(--border)}
+.sec-h{
+  width:100%;display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;
+  background:var(--paper);border:0;font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);
+}
+.sec-h:hover{background:var(--paper-2)}
+.sec-h .chev{margin-left:auto;transition:transform .12s;opacity:.5}
+.sec.closed .chev{transform:rotate(-90deg)}
+.sec.closed .sec-b{display:none}
+.sec-b{padding:6px 14px 16px;display:flex;flex-direction:column;gap:9px}
+.row{display:grid;grid-template-columns:68px 1fr;align-items:center;gap:8px}
+.row.wide{grid-template-columns:1fr}
+.row>label{font-size:11px;font-weight:600;color:var(--ink-3)}
+.ctl{display:flex;align-items:center;gap:5px;min-width:0}
+input[type=text],input[type=number],select,textarea{
+  width:100%;min-width:0;height:30px;padding:0 9px;background:var(--paper);
+  border:1px solid var(--border);border-radius:var(--r-sm);box-shadow:none;font-size:12px;font-family:'Space Mono',monospace;
+  transition:border-color .12s,box-shadow .12s;
+}
+textarea{height:auto;padding:8px 9px;line-height:1.5;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--yellow-deep);box-shadow:0 0 0 3px var(--yellow-ring)}
+select{cursor:pointer;font-family:'Archivo',sans-serif;font-weight:600;padding-right:4px}
+input[type=range]{width:100%;height:22px;accent-color:var(--ink);border:0;padding:0}
+.unit{flex:0 0 56px}
+.swatch{
+  flex:0 0 30px;height:30px;border:1px solid var(--border);border-radius:var(--r-sm);padding:0;background:#fff;position:relative;overflow:hidden;
+}
+.swatch input{position:absolute;inset:-6px;width:200%;height:200%;border:0;padding:0;cursor:pointer;opacity:0}
+.swatch i{position:absolute;inset:0;display:block}
+.quad{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.quad .q{position:relative}
+.quad .q b{
+  position:absolute;top:-1px;left:0;right:0;text-align:center;font-size:8.5px;font-weight:800;
+  color:var(--ink-3);letter-spacing:.06em;pointer-events:none;display:none;
+}
+.quad input{text-align:center;padding:0 2px}
+.mini{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{
+  height:28px;min-width:28px;padding:0 9px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--paper);
+  font-size:11px;font-weight:600;color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  transition:background .12s,border-color .12s;
+}
+.chip:hover{background:var(--paper-2);border-color:var(--border-strong)}
+.chip.on{background:var(--yellow);border-color:var(--yellow-deep);color:var(--ink);font-weight:700}
+.chip.grow{flex:1}
+.hint{font-size:10.5px;color:var(--ink-3);line-height:1.45}
+.empty{padding:30px 20px;text-align:center;color:var(--ink-3)}
+.empty .big{font-weight:800;font-size:15px;color:var(--ink);margin:12px 0 6px;letter-spacing:-.02em}
+.empty kbd{font-family:'Space Mono',monospace;background:var(--paper-3);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:10.5px;font-weight:700}
+
+/* add-element palette */
+.addgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:10px 12px 14px}
+.addbtn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  height:58px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--paper);font-size:10px;font-weight:700;color:var(--ink-2);
+  box-shadow:var(--shadow-xs);transition:background .12s,border-color .12s,transform .06s;
+}
+.addbtn:hover{background:var(--yellow-tint);border-color:var(--yellow-deep);color:var(--ink)}
+.addbtn:active{transform:scale(.96)}
+
+/* ───────── modal ───────── */
+.scrim{position:fixed;inset:0;background:rgba(20,20,24,.5);backdrop-filter:blur(2px);display:none;z-index:100;padding:34px;overflow:auto}
+.scrim.open{display:flex;align-items:flex-start;justify-content:center}
+.modal{
+  width:min(880px,100%);background:var(--paper);border-radius:var(--r-xl);box-shadow:var(--shadow-lg);overflow:hidden;
+}
+.modal-h{display:flex;align-items:center;gap:10px;padding:18px 20px;border-bottom:1px solid var(--border);background:var(--paper)}
+.modal-h h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.03em}
+.modal-h p{margin:3px 0 0;font-size:11.5px;font-weight:500;color:var(--ink-3)}
+.modal-b{padding:20px}
+.modal-f{display:flex;align-items:center;gap:8px;padding:14px 20px;border-top:1px solid var(--border);background:var(--paper-2)}
+#pasteArea{
+  width:100%;height:300px;font-family:'Space Mono',monospace;font-size:12px;line-height:1.55;
+  border:1px solid var(--border);border-radius:var(--r-md);padding:12px;background:var(--paper-2);
+}
+#pasteArea:focus{outline:none;border-color:var(--yellow-deep);box-shadow:0 0 0 3px var(--yellow-ring);background:#fff}
+#exportArea{width:100%;height:340px;font-family:'Space Mono',monospace;font-size:11.5px;line-height:1.5}
+.tabs{display:flex;gap:2px;border:1px solid var(--border);border-radius:var(--r-md);width:max-content;margin-bottom:14px;padding:2px;background:var(--paper-2)}
+.tabs button{height:30px;padding:0 14px;border:0;border-radius:calc(var(--r-md) - 3px);background:transparent;font-weight:600;font-size:11.5px;color:var(--ink-2)}
+.tabs button.on{background:var(--ink);color:var(--paper)}
+.starter{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.starter button{border:1px solid var(--border);border-radius:var(--r-md);background:var(--paper);padding:12px;text-align:left;box-shadow:var(--shadow-xs);transition:background .12s,border-color .12s}
+.starter button:hover{background:var(--yellow-tint);border-color:var(--yellow-deep)}
+.starter b{display:block;font-size:12.5px;font-weight:800}
+.starter span{font-size:10.5px;color:var(--ink-3)}
+
+.toast{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(16px);
+  background:var(--ink);color:var(--paper);border-radius:999px;padding:10px 18px;font-weight:600;font-size:12px;
+  box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;transition:.18s;z-index:200;display:flex;gap:8px;align-items:center;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast b{color:var(--yellow)}
+
+.kbd-list{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 18px}
+.kbd-list div{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--paper-3)}
+.kbd-list kbd{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;background:var(--paper-2);border:1px solid var(--border);border-radius:5px;padding:1px 7px}
+svg{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══════════ TOP BAR ══════════ -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1l1.9 4.1L14 7l-4.1 1.9L8 13l-1.9-4.1L2 7l4.1-1.9L8 1z" fill="#FFD400"/></svg>
+      </div>
+      <div>
+        <div class="name">Ta<span>da</span></div>
+        <div class="tag">paste · edit · ship</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <button class="btn yellow" id="btnPaste" title="Paste new HTML (Ctrl+O)">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M5 2h6v2H5V2zM3 4h2M11 4h2M3 4v10h10V4" stroke="#0B0B0B" stroke-width="1.7" stroke-linecap="square"/></svg>
+        Paste HTML
+      </button>
+      <button class="btn icon" id="btnUndo" title="Undo (Ctrl+Z)" disabled>
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h7a3 3 0 010 6H7M3 8l3-3M3 8l3 3" stroke="#0B0B0B" stroke-width="1.7" stroke-linecap="square"/></svg>
+      </button>
+      <button class="btn icon" id="btnRedo" title="Redo (Ctrl+Shift+Z)" disabled>
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M13 8H6a3 3 0 000 6h3M13 8l-3-3M13 8l-3 3" stroke="#0B0B0B" stroke-width="1.7" stroke-linecap="square"/></svg>
+      </button>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="segment" id="deviceSeg">
+      <button data-w="360" title="Phone 360px"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="4.5" y="1.5" width="7" height="13" stroke="currentColor" stroke-width="1.6"/></svg>360</button>
+      <button data-w="768" title="Tablet 768px"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="1.5" width="11" height="13" stroke="currentColor" stroke-width="1.6"/></svg>768</button>
+      <button data-w="1180" class="on" title="Desktop 1180px"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="2.5" width="13" height="9" stroke="currentColor" stroke-width="1.6"/><path d="M5 14h6" stroke="currentColor" stroke-width="1.6"/></svg>1180</button>
+      <button data-w="fill" title="Fill available width">Fill</button>
+    </div>
+
+    <div class="group">
+      <button class="btn icon sm" id="zoomOut" title="Zoom out">–</button>
+      <span id="zoomLabel" style="font-family:'Space Mono',monospace;font-size:11px;font-weight:700;width:38px;text-align:center">100%</span>
+      <button class="btn icon sm" id="zoomIn" title="Zoom in">+</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="group">
+      <button class="btn" id="btnFind" title="Find & replace text">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.2" stroke="#0B0B0B" stroke-width="1.7"/><path d="M10.2 10.2L14 14" stroke="#0B0B0B" stroke-width="1.7" stroke-linecap="square"/></svg>
+        Find
+      </button>
+      <button class="btn" id="btnJs" title="Scripts are running — click to turn off if a page hangs or won't load">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M5 2.5L2.5 8l2.5 5.5M11 2.5L13.5 8l-2.5 5.5M9.5 2l-3 12" stroke="#0B0B0B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>JS on</span>
+      </button>
+      <button class="btn" id="btnPreview" title="Preview mode (P)">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z" stroke="#0B0B0B" stroke-width="1.6"/><circle cx="8" cy="8" r="1.8" fill="#0B0B0B"/></svg>
+        Preview
+      </button>
+      <button class="btn" id="btnKeys" title="Keyboard shortcuts">⌘</button>
+      <button class="btn dark" id="btnExport" title="Export (Ctrl+S)">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 1v9M8 10L5 7M8 10l3-3M2 12v2h12v-2" stroke="#fff" stroke-width="1.7" stroke-linecap="square"/></svg>
+        Export
+      </button>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- ══════════ LEFT RAIL ══════════ -->
+    <aside class="rail left">
+      <div class="railhead">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 1.5l6 3-6 3-6-3 6-3zM2 8l6 3 6-3M2 11.5l6 3 6-3" stroke="#0B0B0B" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        Layers
+        <span class="spacer"></span>
+        <button class="btn ghost icon sm" id="btnCollapseAll" title="Collapse all">⇕</button>
+      </div>
+      <div class="railbody"><div class="tree" id="tree"></div></div>
+      <div class="railhead" style="border-top:2px solid var(--line);border-bottom:0">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="#0B0B0B" stroke-width="1.8" stroke-linecap="square"/></svg>
+        Add element
+      </div>
+      <div class="addgrid" id="addGrid"></div>
+    </aside>
+
+    <!-- ══════════ STAGE ══════════ -->
+    <section class="stage" id="stage">
+      <div class="frame-wrap" id="frameWrap">
+        <div class="frame-shell">
+          <iframe id="frame" title="canvas"></iframe>
+          <div class="overlay" id="overlay">
+            <div class="hi hover" id="hiHover"></div>
+            <div class="hi sel" id="hiSel"><div class="badge" id="selBadge"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="stagebar">
+        <div class="crumbs" id="crumbs"></div>
+        <span id="sizeReadout" style="opacity:.7"></span>
+        <b id="savedFlag" style="color:var(--green)"></b>
+      </div>
+    </section>
+
+    <!-- ══════════ RIGHT RAIL ══════════ -->
+    <aside class="rail right">
+      <div class="railhead" id="inspHead">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M2 2h12v12H2z" stroke="#0B0B0B" stroke-width="1.6"/><path d="M5 5h6v6H5z" stroke="#0B0B0B" stroke-width="1.6"/></svg>
+        <span id="inspTitle">Inspector</span>
+        <span class="spacer"></span>
+        <button class="btn ghost icon sm" id="btnDup" title="Duplicate (Ctrl+D)">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2.5" width="8" height="8" stroke="#0B0B0B" stroke-width="1.6"/><rect x="5.5" y="5.5" width="8" height="8" stroke="#0B0B0B" stroke-width="1.6" fill="#fff"/></svg>
+        </button>
+        <button class="btn ghost icon sm" id="btnDel" title="Delete (Del)">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.6 9.5h5.8L11.5 4" stroke="#E33B2E" stroke-width="1.6" stroke-linecap="square"/></svg>
+        </button>
+      </div>
+      <div class="railbody" id="insp"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ══════════ PASTE MODAL ══════════ -->
+<div class="scrim" id="pasteModal">
+  <div class="modal">
+    <div class="modal-h">
+      <div style="flex:1">
+        <h2>Paste your HTML</h2>
+        <p>Full page, a fragment, HTML + &lt;style&gt; + &lt;script&gt; — whatever you have.</p>
+      </div>
+      <button class="btn" data-close>Close</button>
+    </div>
+    <div class="modal-b">
+      <textarea id="pasteArea" spellcheck="false" placeholder="<div class=&quot;hero&quot;>&#10;  <h1>Hello</h1>&#10;  <button>Click me</button>&#10;</div>&#10;&#10;<style>.hero{padding:60px;background:#111;color:#fff}</style>"></textarea>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+        <label class="btn sm" style="cursor:pointer">
+          Upload .html<input type="file" id="fileIn" accept=".html,.htm,.txt" hidden>
+        </label>
+        <span class="hint">or start from a template ↓</span>
+      </div>
+      <div class="starter" id="starters"></div>
+    </div>
+    <div class="modal-f">
+      <button class="btn yellow" id="btnLoad" style="height:36px;font-size:13px">Load into editor →</button>
+      <button class="btn" id="btnAppend">Append to current page</button>
+      <span class="spacer"></span>
+      <span class="hint">Nothing leaves your browser. Ever.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ EXPORT MODAL ══════════ -->
+<div class="scrim" id="exportModal">
+  <div class="modal">
+    <div class="modal-h">
+      <div style="flex:1"><h2>Export</h2><p>Clean HTML — every editor trace stripped out.</p></div>
+      <button class="btn" data-close>Close</button>
+    </div>
+    <div class="modal-b">
+      <div class="tabs" id="expTabs">
+        <button class="on" data-t="full">Full page</button>
+        <button data-t="body">Body only</button>
+        <button data-t="sel">Selected element</button>
+      </div>
+      <textarea id="exportArea" spellcheck="false"></textarea>
+    </div>
+    <div class="modal-f">
+      <button class="btn yellow" id="btnCopy" style="height:36px">Copy to clipboard</button>
+      <button class="btn" id="btnDownload">Download .html</button>
+      <span class="spacer"></span>
+      <span class="hint" id="expSize"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ FIND MODAL ══════════ -->
+<div class="scrim" id="findModal">
+  <div class="modal" style="width:min(520px,100%)">
+    <div class="modal-h">
+      <div style="flex:1"><h2>Find &amp; replace words</h2><p>Swaps visible text across the whole page.</p></div>
+      <button class="btn" data-close>Close</button>
+    </div>
+    <div class="modal-b" style="display:flex;flex-direction:column;gap:10px">
+      <div class="row"><label>Find</label><input type="text" id="findWhat" placeholder="old text"></div>
+      <div class="row"><label>Replace</label><input type="text" id="findWith" placeholder="new text"></div>
+      <div class="row"><label>Match case</label><div class="ctl"><input type="checkbox" id="findCase" style="width:16px;height:16px"></div></div>
+      <div class="hint" id="findCount"></div>
+    </div>
+    <div class="modal-f">
+      <button class="btn yellow" id="btnReplaceAll">Replace all</button>
+      <span class="spacer"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SHORTCUTS MODAL ══════════ -->
+<div class="scrim" id="keysModal">
+  <div class="modal" style="width:min(640px,100%)">
+    <div class="modal-h"><div style="flex:1"><h2>Shortcuts</h2><p>Everything is one key away.</p></div><button class="btn" data-close>Close</button></div>
+    <div class="modal-b">
+      <div class="kbd-list">
+        <div><span>Select element</span><kbd>click</kbd></div>
+        <div><span>Edit text inline</span><kbd>double-click</kbd></div>
+        <div><span>Move element</span><kbd>drag</kbd></div>
+        <div><span>Nudge 1px / 10px</span><kbd>↑↓←→ / +Shift</kbd></div>
+        <div><span>Select parent</span><kbd>Esc</kbd></div>
+        <div><span>Duplicate</span><kbd>Ctrl+D</kbd></div>
+        <div><span>Delete</span><kbd>Del</kbd></div>
+        <div><span>Undo / Redo</span><kbd>Ctrl+Z / Ctrl+Shift+Z</kbd></div>
+        <div><span>Copy / Paste element</span><kbd>Ctrl+C / Ctrl+V</kbd></div>
+        <div><span>Export</span><kbd>Ctrl+S</kbd></div>
+        <div><span>Paste new HTML</span><kbd>Ctrl+O</kbd></div>
+        <div><span>Preview toggle</span><kbd>P</kbd></div>
+        <div><span>Scripts on/off</span><kbd>JS button</kbd></div>
+        <div><span>Hide panels</span><kbd>\</kbd></div>
+        <div><span>Zoom</span><kbd>Ctrl + / −</kbd></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ═══════════════════════════════════════════════════════════════
+   Tada — visual HTML editor. Single file, zero dependencies.
+   ═══════════════════════════════════════════════════════════════ */
+
+const $  = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const ATTR = 'data-tada';                 // element id attribute
+const EDSTYLE = 'tada-editor-style';      // injected stylesheet id
+
+const S = {
+  doc:null, win:null,
+  sel:null, hover:null,
+  undo:[], redo:[],
+  zoom:1, device:1180,
+  uid:1, clip:null,
+  preview:false,
+  openSecs:JSON.parse(localStorage.getItem('tada.secs')||'{}'),
+  wordSpan:null, wordEl:null, // the specific <span> a style change should land on, when only a word is selected
+  jsEnabled: localStorage.getItem('tada.js')!=='0', // pasted-page script execution — off if a page's JS hangs the load
+};
+
+/* ───────── tiny helpers ───────── */
+function toast(msg,ms=1700){
+  const t=$('#toast'); t.innerHTML=msg; t.classList.add('on');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),ms);
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
+
+/* ═══════════ 1. CANVAS ═══════════ */
+const EDITOR_CSS = `
+  [${ATTR}]{}
+  html{scroll-behavior:auto}
+  body{min-height:100%}
+  *[contenteditable="true"]{outline:2px solid #FFD400 !important;outline-offset:1px;cursor:text}
+  .tada-empty-note{font-family:Archivo,system-ui,sans-serif;color:#9a9a9a;padding:60px;text-align:center}
+  html.tada-editing *, html.tada-editing *::before, html.tada-editing *::after{
+    animation-play-state: paused !important;
+    transition: none !important;
+  }
+`;
+
+function frameDoc(){ return $('#frame').contentDocument; }
+
+// document.open()/write()/close() on an ALREADY-loaded iframe does not re-evaluate its
+// sandbox attribute — that only happens on a genuine navigation. So every load recreates the
+// <iframe> element itself (with the sandbox baked in at creation time if scripts are off);
+// that's the only way toggling "scripts off" reliably stops a hanging/looping page.
+function freshFrame(){
+  const old=$('#frame');
+  const f=document.createElement('iframe');
+  f.id='frame'; f.title='canvas';
+  f.style.cssText=old.style.cssText;
+  if(!S.jsEnabled) f.setAttribute('sandbox','allow-same-origin allow-forms');
+  old.replaceWith(f);
+  return f;
+}
+function writeDoc(html,resetHistory=true){
+  const f = freshFrame();
+  const d = f.contentDocument;
+  d.open();
+  d.write(html && html.trim() ? html : '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body></body></html>');
+  d.close();
+  // wait a tick for the parser
+  setTimeout(()=>bootDoc(resetHistory), 0);
+}
+
+function bootDoc(resetHistory=true){
+  const d = frameDoc();
+  S.doc = d; S.win = $('#frame').contentWindow;
+  if(!d.head) d.documentElement.insertBefore(d.createElement('head'), d.body);
+  // editor stylesheet
+  let st = d.getElementById(EDSTYLE);
+  if(!st){ st = d.createElement('style'); st.id = EDSTYLE; d.head.appendChild(st); }
+  st.textContent = EDITOR_CSS;
+  d.documentElement.classList.toggle('tada-editing', !S.preview);
+  ensureFontsLoaded(d);
+  // charset + viewport if missing
+  if(!d.querySelector('meta[charset]')){
+    const m=d.createElement('meta'); m.setAttribute('charset','utf-8'); m.setAttribute('data-tada-meta','1'); d.head.prepend(m);
+  }
+  stampAll();
+  bindDoc();
+  S.sel=null;
+  renderTree(); renderInspector(); syncOverlay();
+  if(resetHistory) pushUndo(true); else updateUndoBtns();
+  autosave();
+}
+
+/* ═══════════ scripts on/off ═══════════
+   Some pasted pages ship JS that hangs, loops, or throws before the DOM ever
+   settles — the tab freezes and there's nothing to click/select. This toggle
+   uses the iframe's sandbox attribute (only takes effect on a real navigation,
+   so toggling always does a full reload of the current content) to load the
+   exact same markup with script execution simply switched off, so it renders
+   and stays editable even when its animations can't run. */
+function setJsBtnUI(){
+  const b=$('#btnJs'); if(!b) return;
+  b.classList.toggle('on', !S.jsEnabled); // "on" highlight = scripts are OFF (the non-default, worth flagging state)
+  b.title = S.jsEnabled ? 'Scripts are running — click to turn off if a page hangs or won’t load' : 'Scripts are OFF — click to re-enable (this page’s animations/JS won’t run while off)';
+  b.querySelector('span').textContent = S.jsEnabled ? 'JS on' : 'JS off';
+}
+function toggleJs(){
+  S.jsEnabled=!S.jsEnabled;
+  localStorage.setItem('tada.js', S.jsEnabled?'1':'0');
+  setJsBtnUI();
+  if(!S.doc) return; // nothing loaded yet — the next writeDoc() will pick up S.jsEnabled via freshFrame()
+  if(S.sel && S.sel.getAttribute('contenteditable')==='true') endTextEdit(S.sel);
+  const headExtra=[...S.doc.head.children].filter(n=>n.id!==EDSTYLE && n.id!=='tada-google-fonts' && !n.hasAttribute('data-tada-meta')).map(n=>n.outerHTML).join('\n');
+  const full='<!DOCTYPE html>\n<html'+attrsOf(S.doc.documentElement)+'>\n<head><meta charset="utf-8">\n'+headExtra+'\n</head>\n<body'+attrsOf(S.doc.body)+'>\n'+S.doc.body.innerHTML+'\n</body>\n</html>';
+  writeDoc(full,false);
+  toast(S.jsEnabled ? 'Scripts back on — reloading (it may hang again if that’s what it was doing before)' : 'Scripts turned off — reloading without running any JS');
+}
+
+function stampAll(){
+  S.uid = 1;
+  $$('*', S.doc.body).forEach(el=>{ el.setAttribute(ATTR, 'e'+(S.uid++)); });
+  S.doc.body.setAttribute(ATTR,'body');
+}
+function stamp(el){
+  if(!el.getAttribute(ATTR)) el.setAttribute(ATTR,'e'+(S.uid++));
+  $$('*',el).forEach(k=>{ if(!k.getAttribute(ATTR)) k.setAttribute(ATTR,'e'+(S.uid++)); });
+}
+function byId(id){ return id==='body' ? S.doc.body : S.doc.querySelector(`[${ATTR}="${id}"]`); }
+
+/* interactions inside the iframe */
+function bindDoc(){
+  const d=S.doc;
+  d.addEventListener('mouseover',e=>{
+    if(S.preview) return;
+    S.hover = e.target===d.documentElement ? null : e.target;
+    syncOverlay();
+  },true);
+  d.addEventListener('mouseleave',()=>{ S.hover=null; syncOverlay(); },true);
+  d.addEventListener('click',e=>{
+    if(S.preview) return;
+    e.preventDefault(); e.stopPropagation();
+    if(e.target.isContentEditable) return;
+    select(e.target);
+  },true);
+  d.addEventListener('dblclick',e=>{
+    if(S.preview) return;
+    e.stopPropagation();
+    startTextEdit(e.target);
+  },true);
+  d.addEventListener('mousedown',onDragStart,true);
+  d.addEventListener('submit',e=>e.preventDefault(),true);
+  d.addEventListener('scroll',syncOverlay,true);
+  d.addEventListener('keydown',e=>{
+    if(e.target.isContentEditable){
+      if(e.key==='Escape'){ e.target.blur(); endTextEdit(e.target); }
+      return;
+    }
+    keyHandler(e);
+  },true);
+  S.win.addEventListener('resize',syncOverlay);
+}
+
+/* ═══════════ 2. SELECTION + OVERLAY ═══════════ */
+function select(el,{scroll=false}={}){
+  if(el && (el.nodeType!==1 || el===S.doc.documentElement)) el=null;
+  if(S.sel && S.sel!==el) endTextEdit(S.sel);
+  S.sel = el;
+  if(el) stamp(el);
+  renderInspector(); renderTree(); syncOverlay(); renderCrumbs();
+  if(el && scroll) el.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+
+function rectOf(el){
+  const r = el.getBoundingClientRect();
+  return {x:r.left, y:r.top, w:r.width, h:r.height};
+}
+function place(box,el){
+  if(!el || !el.isConnected){ box.style.display='none'; return null; }
+  const r = rectOf(el);
+  box.style.display='block';
+  box.style.left=r.x+'px'; box.style.top=r.y+'px';
+  box.style.width=r.w+'px'; box.style.height=r.h+'px';
+  return r;
+}
+function syncOverlay(){
+  const ov=$('#overlay');
+  ov.style.setProperty('--iz', (1/S.zoom).toFixed(4));
+  const hv=$('#hiHover');
+  if(S.hover && S.hover!==S.sel && !S.preview) place(hv,S.hover); else hv.style.display='none';
+
+  const sb=$('#hiSel');
+  const r = (S.sel && !S.preview) ? place(sb,S.sel) : (sb.style.display='none', null);
+  $$('.hnd',ov).forEach(h=>h.remove());
+  if(r){
+    const tag=S.sel.tagName.toLowerCase();
+    $('#selBadge').textContent = tag + (S.sel.id?'#'+S.sel.id:'') + (S.sel.classList[0]?'.'+S.sel.classList[0]:'');
+    // handles
+    const pts=[['nw',0,0],['n',.5,0],['ne',1,0],['e',1,.5],['se',1,1],['s',.5,1],['sw',0,1],['w',0,.5]];
+    pts.forEach(([k,fx,fy])=>{
+      const h=document.createElement('div');
+      h.className='hnd'; h.dataset.h=k;
+      h.style.left=`calc(${r.x+fx*r.w}px - 4.5px * var(--iz))`;
+      h.style.top =`calc(${r.y+fy*r.h}px - 4.5px * var(--iz))`;
+      h.addEventListener('mousedown',onResizeStart);
+      ov.appendChild(h);
+    });
+    $('#sizeReadout').textContent = `${Math.round(r.w)} × ${Math.round(r.h)}`;
+  } else { $('#sizeReadout').textContent=''; }
+}
+
+function renderCrumbs(){
+  const c=$('#crumbs'); c.innerHTML='';
+  if(!S.sel){ c.innerHTML='<span class="hint" style="font-family:Archivo">Click anything on the canvas to start editing.</span>'; return; }
+  const chain=[]; let n=S.sel;
+  while(n && n!==S.doc.documentElement){ chain.unshift(n); n=n.parentElement; }
+  chain.forEach((el,i)=>{
+    if(i) { const s=document.createElement('span'); s.className='sl'; s.textContent='/'; c.appendChild(s); }
+    const b=document.createElement('button');
+    b.className='crumb'+(i===chain.length-1?' last':'');
+    b.textContent = el.tagName.toLowerCase() + (el.classList[0]?'.'+el.classList[0]:'');
+    b.onclick=()=>select(el);
+    c.appendChild(b);
+  });
+}
+
+/* ═══════════ 3. MOVE + RESIZE ═══════════ */
+function tParts(el){
+  return {
+    tx: parseFloat(el.dataset.tadaTx||0),
+    ty: parseFloat(el.dataset.tadaTy||0),
+    rot: parseFloat(el.dataset.tadaRot||0),
+    sc: parseFloat(el.dataset.tadaSc||1),
+  };
+}
+function applyT(el,p){
+  el.dataset.tadaTx=p.tx; el.dataset.tadaTy=p.ty; el.dataset.tadaRot=p.rot; el.dataset.tadaSc=p.sc;
+  const bits=[];
+  if(p.tx||p.ty) bits.push(`translate(${p.tx}px, ${p.ty}px)`);
+  if(p.rot) bits.push(`rotate(${p.rot}deg)`);
+  if(p.sc!==1) bits.push(`scale(${p.sc})`);
+  el.style.transform = bits.join(' ');
+}
+
+let drag=null;
+function onDragStart(e){
+  if(S.preview || e.button!==0) return;
+  const el=e.target;
+  if(el.isContentEditable || el===S.doc.body || el.nodeType!==1) return;
+  const p=tParts(el);
+  drag={el,sx:e.clientX,sy:e.clientY,bx:p.tx,by:p.ty,parts:p,moved:false};
+  const move=ev=>{
+    const dx=(ev.clientX-drag.sx), dy=(ev.clientY-drag.sy);
+    if(!drag.moved && Math.abs(dx)+Math.abs(dy)<3) return;
+    if(!drag.moved){ drag.moved=true; select(drag.el); }
+    let nx=drag.bx+dx, ny=drag.by+dy;
+    if(ev.shiftKey){ if(Math.abs(dx)>Math.abs(dy)) ny=drag.by; else nx=drag.bx; }
+    if(!ev.altKey){ nx=Math.round(nx); ny=Math.round(ny); }
+    applyT(drag.el,{...drag.parts,tx:nx,ty:ny});
+    syncOverlay();
+  };
+  const up=()=>{
+    S.doc.removeEventListener('mousemove',move,true);
+    S.doc.removeEventListener('mouseup',up,true);
+    if(drag && drag.moved){ pushUndo(); refreshFields(); toast('Moved <b>'+drag.el.tagName.toLowerCase()+'</b>'); }
+    drag=null;
+  };
+  S.doc.addEventListener('mousemove',move,true);
+  S.doc.addEventListener('mouseup',up,true);
+}
+
+function onResizeStart(e){
+  e.preventDefault(); e.stopPropagation();
+  const el=S.sel; if(!el) return;
+  const k=e.currentTarget.dataset.h;
+  // Neutralize the classic reasons a "button" silently refuses to resize:
+  // inline elements (many .btn are <a>) ignore width/height entirely,
+  // flex/grid children get an invisible min-width:auto floor at their text width,
+  // and content-box sizing makes typed width != visual width once padding exists.
+  const cs0 = S.win.getComputedStyle(el);
+  if(cs0.display==='inline') el.style.display='inline-block';
+  if(!el.style.minWidth) el.style.minWidth='0';
+  if(!el.style.minHeight) el.style.minHeight='0';
+  if(cs0.boxSizing!=='border-box') el.style.boxSizing='border-box';
+  const r=el.getBoundingClientRect();
+  const sx=e.clientX, sy=e.clientY, bw=r.width, bh=r.height, ratio=bw/(bh||1);
+  const p=tParts(el);
+  const move=ev=>{
+    const dx=(ev.clientX-sx)/S.zoom, dy=(ev.clientY-sy)/S.zoom;
+    let w=bw,h=bh;
+    if(k.includes('e')) w=bw+dx;
+    if(k.includes('w')) w=bw-dx;
+    if(k.includes('s')) h=bh+dy;
+    if(k.includes('n')) h=bh-dy;
+    if(ev.shiftKey && k.length===2){ h=w/ratio; }
+    if(ev.altKey){ // scale transform instead of box size
+      applyT(el,{...p,sc:Math.max(.05,+(w/bw).toFixed(3))});
+    }else{
+      if(k.includes('e')||k.includes('w')) el.style.width=Math.max(1,Math.round(w))+'px';
+      if(k.includes('n')||k.includes('s')) el.style.height=Math.max(1,Math.round(h))+'px';
+    }
+    syncOverlay();
+  };
+  const up=()=>{
+    window.removeEventListener('mousemove',move,true);
+    window.removeEventListener('mouseup',up,true);
+    pushUndo(); refreshFields();
+  };
+  window.addEventListener('mousemove',move,true);
+  window.addEventListener('mouseup',up,true);
+}
+
+/* ═══════════ 4. TEXT EDITING ═══════════ */
+function startTextEdit(el){
+  if(!el||el.nodeType!==1) return;
+  S.wordSpan=null; S.wordEl=null; // forget any previous word target BEFORE select()'s render reads it
+  select(el);
+  // capture whatever the browser already selected (e.g. the double-clicked word)
+  // BEFORE flipping contenteditable on — that flip can otherwise wipe it out.
+  const domSel=S.win.getSelection();
+  let savedRange=null;
+  if(domSel && domSel.rangeCount){
+    const r0=domSel.getRangeAt(0);
+    if(!r0.collapsed && el.contains(r0.commonAncestorContainer)) savedRange=r0.cloneRange();
+  }
+  el.setAttribute('contenteditable','true');
+  el.focus();
+  const sel=S.win.getSelection(); sel.removeAllRanges();
+  if(savedRange){
+    sel.addRange(savedRange); // just the word — typing replaces only it, and panel style changes target only it too
+  }else{
+    const r=S.doc.createRange(); r.selectNodeContents(el); r.collapse(false); sel.addRange(r); // caret at end
+  }
+  // NOTE: intentionally no blur->end listener here. Clicking into the Inspector panel
+  // (font/color/size controls) blurs the iframe but the word selection must survive that,
+  // otherwise style changes have nothing to attach to. Editing ends via select() (clicking
+  // a different canvas element), Escape, or the next undo-worthy action — see endTextEdit calls below.
+  toast(savedRange ? 'Editing “'+domSel.toString().slice(0,24)+'” — style or type to change just that word' : 'Editing text — click away or press <b>Esc</b> when done');
+}
+function endTextEdit(el){
+  if(el && el.getAttribute && el.getAttribute('contenteditable')==='true'){
+    el.removeAttribute('contenteditable');
+    stamp(el); pushUndo(); renderTree(); refreshFields();
+  }
+  S.wordSpan=null; S.wordEl=null;
+}
+
+/* ═══════════ 5. UNDO / AUTOSAVE ═══════════ */
+function snapshot(){ return S.doc.documentElement.innerHTML; }
+function pushUndo(reset){
+  const html=snapshot();
+  if(reset){ S.undo=[html]; S.redo=[]; }
+  else{
+    if(S.undo[S.undo.length-1]===html) return;
+    S.undo.push(html); if(S.undo.length>120) S.undo.shift();
+    S.redo=[];
+  }
+  updateUndoBtns(); autosave();
+}
+function restore(html){
+  const selId = S.sel ? S.sel.getAttribute(ATTR) : null;
+  S.doc.documentElement.innerHTML = html;
+  S.sel=null; S.hover=null;
+  bindDoc();
+  const st=S.doc.getElementById(EDSTYLE); if(st) st.textContent=EDITOR_CSS;
+  const back = selId ? byId(selId) : null;
+  S.sel = back || null;
+  renderTree(); renderInspector(); syncOverlay(); renderCrumbs(); autosave();
+}
+function undo(){ if(S.undo.length<2) return; S.redo.push(S.undo.pop()); restore(S.undo[S.undo.length-1]); updateUndoBtns(); toast('Undo'); }
+function redoAct(){ if(!S.redo.length) return; const h=S.redo.pop(); S.undo.push(h); restore(h); updateUndoBtns(); toast('Redo'); }
+function updateUndoBtns(){ $('#btnUndo').disabled=S.undo.length<2; $('#btnRedo').disabled=!S.redo.length; }
+
+const autosave = debounce(()=>{
+  try{
+    localStorage.setItem('tada.doc', S.doc.documentElement.innerHTML);
+    const f=$('#savedFlag'); f.textContent='saved'; setTimeout(()=>f.textContent='',1200);
+  }catch(e){}
+},700);
+
+/* ═══════════ 6. LAYERS TREE ═══════════ */
+const closedNodes = new Set();
+function renderTree(){
+  const t=$('#tree'); t.innerHTML='';
+  if(!S.doc||!S.doc.body) return;
+  t.appendChild(nodeFor(S.doc.body,0));
+}
+function nodeFor(el,depth){
+  const wrap=document.createElement('div');
+  const id=el.getAttribute(ATTR)||'';
+  const kids=[...el.children].filter(c=>c.id!==EDSTYLE && !['SCRIPT','STYLE','LINK','META','BR'].includes(c.tagName));
+  const closed=closedNodes.has(id);
+  const row=document.createElement('div');
+  row.className='node'+(el===S.sel?' sel':'')+(closed?' closed':'')+(el.style.display==='none'?' hidden':'');
+  row.style.paddingLeft=(6+depth*13)+'px';
+  row.innerHTML = `
+    <span class="twist">${kids.length?'<svg width="9" height="9" viewBox="0 0 10 10"><path d="M2 3.5L5 6.5 8 3.5" stroke="#0B0B0B" stroke-width="1.6" fill="none"/></svg>':''}</span>
+    <span class="dot"></span>
+    <span class="node-tag">${el.tagName.toLowerCase()}</span>
+    <span class="node-label">${esc(labelOf(el))}</span>
+    <button class="eye" title="Show / hide">${el.style.display==='none'
+      ? '<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M2 2l12 12" stroke="#0B0B0B" stroke-width="1.5"/><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z" stroke="#6E6E6E" stroke-width="1.3"/></svg>'
+      : '<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z" stroke="#0B0B0B" stroke-width="1.4"/><circle cx="8" cy="8" r="1.6" fill="#0B0B0B"/></svg>'}</button>`;
+  row.onclick=e=>{ if(e.target.closest('.eye')) return; select(el,{scroll:true}); };
+  row.onmouseenter=()=>{ S.hover=el; syncOverlay(); };
+  row.onmouseleave=()=>{ S.hover=null; syncOverlay(); };
+  row.querySelector('.twist').onclick=e=>{
+    e.stopPropagation();
+    closed?closedNodes.delete(id):closedNodes.add(id); renderTree();
+  };
+  row.querySelector('.eye').onclick=e=>{
+    e.stopPropagation();
+    el.style.display = el.style.display==='none' ? '' : 'none';
+    pushUndo(); renderTree(); syncOverlay();
+  };
+  wrap.appendChild(row);
+  if(kids.length){
+    const k=document.createElement('div'); k.className='kids'+(closed?' closed':'');
+    kids.forEach(c=>k.appendChild(nodeFor(c,depth+1)));
+    wrap.appendChild(k);
+  }
+  return wrap;
+}
+function labelOf(el){
+  if(el.id) return '#'+el.id;
+  if(el.classList.length) return '.'+[...el.classList].slice(0,2).join('.');
+  const txt=(el.textContent||'').trim().replace(/\s+/g,' ');
+  return txt ? '“'+txt.slice(0,26)+(txt.length>26?'…':'')+'”' : '';
+}
+
+/* ═══════════ 7. INSPECTOR ═══════════ */
+const FONT_LIB=[
+  {g:'Sans',n:'Archivo',css:'"Archivo", sans-serif',w:'400;500;600;700;800;900'},
+  {g:'Sans',n:'Space Grotesk',css:'"Space Grotesk", sans-serif',w:'400;500;600;700'},
+  {g:'Sans',n:'Sora',css:'"Sora", sans-serif',w:'400;500;600;700;800'},
+  {g:'Sans',n:'DM Sans',css:'"DM Sans", sans-serif',w:'400;500;700;900'},
+  {g:'Sans',n:'Manrope',css:'"Manrope", sans-serif',w:'400;500;700;800'},
+  {g:'Sans',n:'Work Sans',css:'"Work Sans", sans-serif',w:'400;500;600;700'},
+  {g:'Sans',n:'Outfit',css:'"Outfit", sans-serif',w:'400;500;600;700;800'},
+  {g:'Serif',n:'Fraunces',css:'"Fraunces", serif',w:'400;500;600;700;900'},
+  {g:'Serif',n:'Playfair Display',css:'"Playfair Display", serif',w:'400;600;700;900'},
+  {g:'Serif',n:'Spectral',css:'"Spectral", serif',w:'400;500;600;700'},
+  {g:'Serif',n:'Instrument Serif',css:'"Instrument Serif", serif',w:'400'},
+  {g:'Serif',n:'Lora',css:'"Lora", serif',w:'400;500;600;700'},
+  {g:'Display',n:'Bebas Neue',css:'"Bebas Neue", sans-serif',w:'400'},
+  {g:'Display',n:'Anton',css:'"Anton", sans-serif',w:'400'},
+  {g:'Display',n:'Unbounded',css:'"Unbounded", sans-serif',w:'400;600;800'},
+  {g:'Display',n:'Syne',css:'"Syne", sans-serif',w:'400;600;800'},
+  {g:'Display',n:'Big Shoulders',css:'"Big Shoulders Display", sans-serif',w:'400;700;900'},
+  {g:'Display',n:'League Gothic',css:'"League Gothic", sans-serif',w:'400'},
+  {g:'Mono',n:'Space Mono',css:'"Space Mono", monospace',w:'400;700'},
+  {g:'Mono',n:'IBM Plex Mono',css:'"IBM Plex Mono", monospace',w:'400;500;600;700'},
+  {g:'Mono',n:'JetBrains Mono',css:'"JetBrains Mono", monospace',w:'400;500;700'},
+  {g:'Script',n:'Caveat',css:'"Caveat", cursive',w:'400;600;700'},
+  {g:'Script',n:'Permanent Marker',css:'"Permanent Marker", cursive',w:'400'},
+  {g:'Script',n:'Pacifico',css:'"Pacifico", cursive',w:'400'},
+  {g:'System',n:'Default (inherit)',css:'inherit'},
+  {g:'System',n:'System UI',css:'system-ui, sans-serif'},
+  {g:'System',n:'Georgia',css:'Georgia, serif'},
+  {g:'System',n:'Times New Roman',css:'"Times New Roman", serif'},
+  {g:'System',n:'Helvetica',css:'Helvetica, Arial, sans-serif'},
+  {g:'System',n:'Courier New',css:'"Courier New", monospace'},
+];
+function googleFontsHref(){
+  const fams = FONT_LIB.filter(f=>f.w).map(f=>'family='+f.n.replace(/ /g,'+')+':wght@'+f.w);
+  return 'https://fonts.googleapis.com/css2?'+fams.join('&')+'&display=swap';
+}
+function ensureFontsLoaded(d){
+  if(d.getElementById('tada-google-fonts')) return;
+  const l=d.createElement('link'); l.id='tada-google-fonts'; l.rel='stylesheet'; l.href=googleFontsHref();
+  d.head.appendChild(l);
+}
+function fontSelect(prop){
+  const sel=document.createElement('select'); sel.dataset.prop=prop;
+  const groups={};
+  FONT_LIB.forEach(f=>{ (groups[f.g]=groups[f.g]||[]).push(f); });
+  Object.keys(groups).forEach(g=>{
+    const og=document.createElement('optgroup'); og.label=g;
+    groups[g].forEach(f=>{ const o=document.createElement('option'); o.value=f.css; o.textContent=f.n; o.style.fontFamily=f.css; og.appendChild(o); });
+    sel.appendChild(og);
+  });
+  const cur=val(readTarget(),prop);
+  sel.value=[...sel.querySelectorAll('option')].some(o=>o.value===cur)?cur:(inl(readTarget(),prop)||'');
+  sel.onchange=()=>setStyle(prop,sel.value);
+  return sel;
+}
+
+function cs(el,p){ return S.win.getComputedStyle(el).getPropertyValue(p); }
+function inl(el,p){ return el.style.getPropertyValue(p); }
+function val(el,p){ return inl(el,p) || cs(el,p); }
+
+// READ-ONLY: what the inspector's controls should currently display. Never mutates the DOM —
+// only getWordTarget() (below, called from setStyle) is allowed to create a span. Using this
+// for reads means merely rendering the panel can't accidentally wrap text.
+function readTarget(){
+  if(S.wordSpan && S.wordSpan.isConnected) return S.wordSpan;
+  return S.sel || S.pageTarget || null;
+}
+
+// MUTATING — write path only. When the user has a real word/phrase selected inside an
+// actively-edited element (not just a caret, not the whole element's text), style changes
+// should land on THAT text only — not the whole paragraph. This wraps the selected range in
+// its own <span> on first touch, then keeps reusing that same span for every later tweak
+// (font, color, size, ...) until a new selection is made, so we don't nest a fresh span per property.
+function getWordTarget(){
+  if(!S.sel || S.sel.getAttribute('contenteditable')!=='true') return null;
+  const winSel=S.win.getSelection();
+  if(!winSel || !winSel.rangeCount) return (S.wordSpan && S.wordSpan.isConnected) ? S.wordSpan : null;
+  const r=winSel.getRangeAt(0);
+  if(r.collapsed){
+    // just a caret — keep targeting the last word span only while the caret is still inside it
+    return (S.wordSpan && S.wordSpan.isConnected && S.wordSpan.contains(r.commonAncestorContainer)) ? S.wordSpan : null;
+  }
+  const text=r.toString();
+  if(S.wordSpan && S.wordSpan.isConnected && S.wordSpan.contains(r.commonAncestorContainer) && text===S.wordSpan.textContent){
+    return S.wordSpan; // same selection as before — reuse, don't rewrap
+  }
+  if(!text || !S.sel.contains(r.commonAncestorContainer) || text===S.sel.textContent) return null; // no text, outside, or "select all" -> whole element
+  const span=S.doc.createElement('span');
+  try{ r.surroundContents(span); }
+  catch(err){ const frag=r.extractContents(); span.appendChild(frag); r.insertNode(span); }
+  stamp(span);
+  S.wordSpan=span; S.wordEl=S.sel;
+  const nr=S.doc.createRange(); nr.selectNodeContents(span);
+  winSel.removeAllRanges(); winSel.addRange(nr);
+  return span;
+}
+function targetEl(){ return getWordTarget() || S.sel || S.pageTarget || null; }
+
+function setStyle(p,v,silent){
+  const el=targetEl(); if(!el) return;
+  if(v===''||v==null) el.style.removeProperty(p); else el.style.setProperty(p,v);
+  syncOverlay(); if(!silent) pushUndoSoon();
+}
+const pushUndoSoon = debounce(()=>pushUndo(),320);
+
+/* control factories */
+function sec(title,key,builder,openDefault=true){
+  const open = S.openSecs[key]!==undefined ? S.openSecs[key] : openDefault;
+  const d=document.createElement('div'); d.className='sec'+(open?'':' closed');
+  const h=document.createElement('button'); h.className='sec-h';
+  h.innerHTML=`<span>${title}</span><span class="chev"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5L5 6.5 8 3.5" stroke="#0B0B0B" stroke-width="1.7" fill="none"/></svg></span>`;
+  const b=document.createElement('div'); b.className='sec-b';
+  h.onclick=()=>{ d.classList.toggle('closed'); S.openSecs[key]=!d.classList.contains('closed'); localStorage.setItem('tada.secs',JSON.stringify(S.openSecs)); };
+  builder(b);
+  d.append(h,b); return d;
+}
+function row(label,node,wide){
+  const r=document.createElement('div'); r.className='row'+(wide?' wide':'');
+  if(!wide){ const l=document.createElement('label'); l.textContent=label; r.appendChild(l); }
+  else if(label){ const l=document.createElement('label'); l.textContent=label; l.style.marginBottom='2px'; r.appendChild(l); }
+  const c=document.createElement('div'); c.className='ctl'; c.appendChild(node); r.appendChild(c);
+  return r;
+}
+
+const UNITS=['px','%','em','rem','vh','vw','auto',''];
+function dimCtl(prop,{allowAuto=true}={}){
+  const wrap=document.createElement('div'); wrap.className='ctl'; wrap.style.width='100%';
+  const num=document.createElement('input'); num.type='text'; num.dataset.prop=prop;
+  const cur=val(readTarget(),prop)||'';
+  num.value = cur==='auto'?'':(parseFloat(cur)||parseFloat(cur)===0?parseFloat(cur):'');
+  const u=document.createElement('select'); u.className='unit';
+  (allowAuto?UNITS:UNITS.filter(x=>x!=='auto')).forEach(x=>{
+    const o=document.createElement('option'); o.value=x; o.textContent=x||'–'; u.appendChild(o);
+  });
+  u.value = cur==='auto'?'auto':(String(cur).match(/[a-z%]+$/)?.[0]||'px');
+  const push=()=>{
+    if(u.value==='auto'){ setStyle(prop,'auto'); return; }
+    if(num.value===''){ setStyle(prop,''); return; }
+    setStyle(prop, parseFloat(num.value)+(u.value||'px'));
+  };
+  num.oninput=push; u.onchange=push;
+  // scrub with arrows
+  num.onkeydown=e=>{
+    if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+      e.preventDefault();
+      const step=e.shiftKey?10:1;
+      num.value=(parseFloat(num.value)||0)+(e.key==='ArrowUp'?step:-step); push();
+    }
+  };
+  wrap.append(num,u); return wrap;
+}
+function textCtl(prop,ph){
+  const i=document.createElement('input'); i.type='text'; i.placeholder=ph||'';
+  i.value=inl(readTarget(),prop)||''; i.dataset.prop=prop;
+  i.oninput=()=>setStyle(prop,i.value);
+  return i;
+}
+function selCtl(prop,opts){
+  const s=document.createElement('select'); s.dataset.prop=prop;
+  opts.forEach(o=>{
+    const [v,t]=Array.isArray(o)?o:[o,o];
+    const e=document.createElement('option'); e.value=v; e.textContent=t; s.appendChild(e);
+  });
+  const c=val(readTarget(),prop);
+  s.value=[...s.options].some(o=>o.value===c)?c:(inl(readTarget(),prop)||'');
+  s.onchange=()=>setStyle(prop,s.value);
+  return s;
+}
+function colorCtl(prop,withText=true){
+  const wrap=document.createElement('div'); wrap.className='ctl'; wrap.style.width='100%';
+  const sw=document.createElement('div'); sw.className='swatch';
+  const i=document.createElement('input'); i.type='color';
+  const fill=document.createElement('i');
+  const cur=val(readTarget(),prop)||'';
+  fill.style.background=cur||'transparent';
+  i.value=rgbToHex(cur)||'#000000';
+  sw.append(fill,i);
+  const t=document.createElement('input'); t.type='text'; t.value=inl(readTarget(),prop)||''; t.placeholder=cur||'none';
+  i.oninput=()=>{ setStyle(prop,i.value); fill.style.background=i.value; t.value=i.value; };
+  t.oninput=()=>{ setStyle(prop,t.value); fill.style.background=t.value; };
+  wrap.append(sw); if(withText) wrap.append(t);
+  const clr=document.createElement('button'); clr.className='chip'; clr.textContent='×'; clr.title='Clear';
+  clr.onclick=()=>{ setStyle(prop,''); t.value=''; fill.style.background='transparent'; };
+  wrap.append(clr);
+  return wrap;
+}
+function rgbToHex(c){
+  if(!c) return null;
+  if(c.startsWith('#')) return c.length===4?'#'+[...c.slice(1)].map(x=>x+x).join(''):c.slice(0,7);
+  const m=c.match(/rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/);
+  if(!m) return null;
+  return '#'+[1,2,3].map(i=>(+m[i]).toString(16).padStart(2,'0')).join('');
+}
+function rangeCtl(prop,min,max,step,fmt){
+  const wrap=document.createElement('div'); wrap.className='ctl'; wrap.style.width='100%';
+  const r=document.createElement('input'); r.type='range'; r.min=min; r.max=max; r.step=step;
+  const n=document.createElement('input'); n.type='text'; n.style.flex='0 0 56px';
+  const cur=parseFloat(val(readTarget(),prop));
+  r.value=isNaN(cur)?max:cur; n.value=isNaN(cur)?'':cur;
+  const push=v=>{ setStyle(prop, fmt?fmt(v):v); n.value=v; };
+  r.oninput=()=>push(r.value);
+  n.oninput=()=>{ r.value=parseFloat(n.value)||0; setStyle(prop, fmt?fmt(n.value):n.value); };
+  wrap.append(r,n); return wrap;
+}
+function quad(prefix,labels=['T','R','B','L']){
+  const g=document.createElement('div'); g.className='quad'; g.style.width='100%';
+  const sides=['top','right','bottom','left'];
+  sides.forEach((s,i)=>{
+    const q=document.createElement('div'); q.className='q';
+    const inp=document.createElement('input'); inp.type='text'; inp.title=prefix+'-'+s;
+    inp.placeholder=labels[i];
+    const p=prefix+'-'+s;
+    const v=inl(readTarget(),p)||cs(readTarget(),p);
+    inp.value = v && v!=='0px' ? v : (inl(readTarget(),p)||'');
+    inp.dataset.prop=p;
+    inp.oninput=()=>setStyle(p, inp.value===''?'':(/^-?[\d.]+$/.test(inp.value)?inp.value+'px':inp.value));
+    inp.onkeydown=e=>{
+      if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+        e.preventDefault(); const st=e.shiftKey?10:1;
+        const n=(parseFloat(inp.value)||0)+(e.key==='ArrowUp'?st:-st);
+        inp.value=n+'px'; setStyle(p,inp.value);
+      }
+    };
+    q.appendChild(inp); g.appendChild(q);
+  });
+  return g;
+}
+function chipRow(prop,items){
+  const c=document.createElement('div'); c.className='chips'; c.style.width='100%';
+  const cur=val(readTarget(),prop);
+  items.forEach(([v,label,title])=>{
+    const b=document.createElement('button'); b.className='chip grow'+(cur===v?' on':'');
+    b.innerHTML=label; if(title) b.title=title;
+    b.onclick=()=>{ setStyle(prop,v); renderInspector(); };
+    c.appendChild(b);
+  });
+  return c;
+}
+function btnRow(items){
+  const c=document.createElement('div'); c.className='chips'; c.style.width='100%';
+  items.forEach(([label,fn,title])=>{
+    const b=document.createElement('button'); b.className='chip grow'; b.innerHTML=label; if(title)b.title=title;
+    b.onclick=fn; c.appendChild(b);
+  });
+  return c;
+}
+
+function renderInspector(){
+  const box=$('#insp'); box.innerHTML='';
+  const el=S.sel;
+  $('#btnDup').style.display = el?'':'none';
+  $('#btnDel').style.display = el?'':'none';
+
+  if(!el){ box.appendChild(pageInspector()); return; }
+  $('#inspTitle').textContent = el.tagName.toLowerCase();
+
+  /* — CONTENT — */
+  box.appendChild(sec('Content','content',b=>{
+    const onlyText = !el.children.length;
+    if(onlyText){
+      const ta=document.createElement('textarea'); ta.rows=3; ta.value=el.textContent;
+      ta.oninput=()=>{ el.textContent=ta.value; syncOverlay(); pushUndoSoon(); };
+      b.appendChild(row('Text',ta,true));
+    }else{
+      b.appendChild(row('',Object.assign(document.createElement('div'),{className:'hint',textContent:'This element has children — double-click any text on the canvas to edit it directly, or pick the child in Layers.'}),true));
+    }
+    b.appendChild(btnRow([
+      ['✎ Edit on canvas',()=>startTextEdit(el)],
+      ['&lt;/&gt; Inner HTML',()=>openHtmlEditor(el)],
+    ]));
+    // element specific
+    const tag=el.tagName.toLowerCase();
+    if(tag==='img'){
+      const src=document.createElement('input'); src.type='text'; src.value=el.getAttribute('src')||'';
+      src.oninput=()=>{ el.setAttribute('src',src.value); pushUndoSoon(); };
+      b.appendChild(row('Image URL',src));
+      const up=document.createElement('label'); up.className='chip grow'; up.style.cursor='pointer'; up.textContent='Upload image →';
+      const fi=document.createElement('input'); fi.type='file'; fi.accept='image/*'; fi.hidden=true;
+      fi.onchange=()=>{ const f=fi.files[0]; if(!f) return; const rd=new FileReader();
+        rd.onload=()=>{ el.setAttribute('src',rd.result); src.value='(embedded image)'; pushUndo(); }; rd.readAsDataURL(f); };
+      up.appendChild(fi); b.appendChild(row('',up,true));
+      const alt=document.createElement('input'); alt.type='text'; alt.value=el.getAttribute('alt')||'';
+      alt.oninput=()=>{ el.setAttribute('alt',alt.value); pushUndoSoon(); };
+      b.appendChild(row('Alt text',alt));
+    }
+    if(tag==='a'){
+      const href=document.createElement('input'); href.type='text'; href.value=el.getAttribute('href')||'';
+      href.oninput=()=>{ el.setAttribute('href',href.value); pushUndoSoon(); };
+      b.appendChild(row('Link',href));
+    }
+    if(['input','textarea'].includes(tag)){
+      const ph=document.createElement('input'); ph.type='text'; ph.value=el.getAttribute('placeholder')||'';
+      ph.oninput=()=>{ el.setAttribute('placeholder',ph.value); pushUndoSoon(); };
+      b.appendChild(row('Placeholder',ph));
+    }
+  }));
+
+  /* — TYPOGRAPHY — */
+  box.appendChild(sec('Typography','type',b=>{
+    b.appendChild(row('Font',fontSelect('font-family')));
+    b.appendChild(row('Size',dimCtl('font-size',{allowAuto:false})));
+    b.appendChild(row('Weight',selCtl('font-weight',['','100','200','300','400','500','600','700','800','900'])));
+    b.appendChild(row('Line height',dimCtl('line-height')));
+    b.appendChild(row('Letter sp.',dimCtl('letter-spacing')));
+    b.appendChild(row('Align',chipRow('text-align',[
+      ['left','⯇','Left'],['center','▮','Center'],['right','⯈','Right'],['justify','≡','Justify']
+    ])));
+    b.appendChild(row('Style',btnRow([
+      ['<b>B</b>',()=>{ setStyle('font-weight', val(el,'font-weight')==='700'?'400':'700'); renderInspector(); }],
+      ['<i>I</i>',()=>{ setStyle('font-style', val(el,'font-style')==='italic'?'normal':'italic'); renderInspector(); }],
+      ['<u>U</u>',()=>{ setStyle('text-decoration', (val(el,'text-decoration')||'').includes('underline')?'none':'underline'); renderInspector(); }],
+      ['S̶',()=>{ setStyle('text-decoration', (val(el,'text-decoration')||'').includes('line-through')?'none':'line-through'); renderInspector(); }],
+    ])));
+    b.appendChild(row('Case',selCtl('text-transform',[['','normal'],'uppercase','lowercase','capitalize'])));
+    b.appendChild(row('Wrap',selCtl('white-space',[['','normal'],'nowrap','pre','pre-wrap','pre-line'])));
+  }));
+
+  /* — COLORS — */
+  box.appendChild(sec('Colors & fill','color',b=>{
+    b.appendChild(row('Text',colorCtl('color')));
+    b.appendChild(row('Background',colorCtl('background-color')));
+    b.appendChild(row('Gradient',textCtl('background-image','linear-gradient(...) / url(...)')));
+    b.appendChild(row('Bg size',selCtl('background-size',[['','auto'],'cover','contain','100% 100%'])));
+    b.appendChild(row('Bg pos',textCtl('background-position','center')));
+    b.appendChild(row('Opacity',rangeCtl('opacity',0,1,.01)));
+    const palette=['#0B0B0B','#FFFFFF','#FFD400','#E33B2E','#1B62F0','#12874B','#F4F4F2','#6E6E6E','transparent'];
+    const p=document.createElement('div'); p.className='chips'; p.style.width='100%';
+    palette.forEach(c=>{
+      const btn=document.createElement('button'); btn.className='chip'; btn.style.background=c==='transparent'?'#fff':c;
+      btn.style.width='26px'; btn.title='Set background '+c;
+      if(c==='transparent') btn.textContent='∅';
+      btn.onclick=()=>{ setStyle('background-color',c); renderInspector(); };
+      p.appendChild(btn);
+    });
+    b.appendChild(row('Quick bg',p,true));
+  }));
+
+  /* — SIZE — */
+  box.appendChild(sec('Size','size',b=>{
+    b.appendChild(row('Width',dimCtl('width')));
+    b.appendChild(row('Height',dimCtl('height')));
+    b.appendChild(row('Min W',dimCtl('min-width')));
+    b.appendChild(row('Max W',dimCtl('max-width')));
+    b.appendChild(row('Min H',dimCtl('min-height')));
+    b.appendChild(row('Overflow',selCtl('overflow',[['','visible'],'hidden','auto','scroll'])));
+    b.appendChild(row('Fit',btnRow([
+      ['Full width',()=>{ setStyle('width','100%'); renderInspector(); }],
+      ['Auto',()=>{ setStyle('width',''); setStyle('height',''); renderInspector(); }],
+      ['Square',()=>{ const r=el.getBoundingClientRect(); setStyle('width',Math.round(r.width)+'px'); setStyle('height',Math.round(r.width)+'px'); renderInspector(); }],
+    ])));
+  }));
+
+  /* — SPACING — */
+  box.appendChild(sec('Spacing','space',b=>{
+    b.appendChild(row('Padding',quad('padding'),true));
+    b.appendChild(row('Margin',quad('margin'),true));
+    b.appendChild(row('All pad',(()=>{
+      const i=document.createElement('input'); i.type='text'; i.placeholder='e.g. 20px';
+      i.oninput=()=>{ setStyle('padding',i.value); };
+      return i;
+    })()));
+    b.appendChild(row('Center',btnRow([
+      ['Center block',()=>{ setStyle('margin-left','auto'); setStyle('margin-right','auto'); renderInspector(); }],
+      ['Reset',()=>{ ['padding','margin'].forEach(p=>{ setStyle(p,''); ['top','right','bottom','left'].forEach(s=>setStyle(p+'-'+s,'')); }); renderInspector(); }],
+    ])));
+  }));
+
+  /* — LAYOUT — */
+  box.appendChild(sec('Layout','layout',b=>{
+    b.appendChild(row('Display',selCtl('display',[['','default'],'block','inline-block','inline','flex','inline-flex','grid','none'])));
+    const disp=val(el,'display');
+    if(disp.includes('flex')){
+      b.appendChild(row('Direction',chipRow('flex-direction',[['row','→'],['column','↓'],['row-reverse','←'],['column-reverse','↑']])));
+      b.appendChild(row('Justify',selCtl('justify-content',[['','normal'],'flex-start','center','flex-end','space-between','space-around','space-evenly'])));
+      b.appendChild(row('Align',selCtl('align-items',[['','normal'],'flex-start','center','flex-end','stretch','baseline'])));
+      b.appendChild(row('Wrap',selCtl('flex-wrap',[['','nowrap'],'wrap','wrap-reverse'])));
+      b.appendChild(row('Gap',dimCtl('gap',{allowAuto:false})));
+    }
+    if(disp.includes('grid')){
+      b.appendChild(row('Columns',textCtl('grid-template-columns','repeat(3, 1fr)')));
+      b.appendChild(row('Rows',textCtl('grid-template-rows','auto')));
+      b.appendChild(row('Gap',dimCtl('gap',{allowAuto:false})));
+    }
+    if(el.parentElement && cs(el.parentElement,'display').includes('flex')){
+      b.appendChild(row('Flex',textCtl('flex','0 1 auto')));
+      b.appendChild(row('Self',selCtl('align-self',[['','auto'],'flex-start','center','flex-end','stretch'])));
+      b.appendChild(row('Order',textCtl('order','0')));
+    }
+    b.appendChild(row('Quick',btnRow([
+      ['Row',()=>{ setStyle('display','flex'); setStyle('flex-direction','row'); setStyle('align-items','center'); renderInspector(); }],
+      ['Column',()=>{ setStyle('display','flex'); setStyle('flex-direction','column'); renderInspector(); }],
+      ['Center all',()=>{ setStyle('display','flex'); setStyle('align-items','center'); setStyle('justify-content','center'); renderInspector(); }],
+    ])));
+  }));
+
+  /* — BORDER — */
+  box.appendChild(sec('Border & radius','border',b=>{
+    const w=dimCtl('border-width',{allowAuto:false});
+    b.appendChild(row('Width',w));
+    b.appendChild(row('Style',selCtl('border-style',[['','none'],'solid','dashed','dotted','double','groove'])));
+    b.appendChild(row('Color',colorCtl('border-color')));
+    b.appendChild(row('Radius',dimCtl('border-radius',{allowAuto:false})));
+    const g=document.createElement('div'); g.className='quad'; g.style.width='100%';
+    [['border-top-left-radius','TL'],['border-top-right-radius','TR'],['border-bottom-right-radius','BR'],['border-bottom-left-radius','BL']].forEach(([p,l])=>{
+      const i=document.createElement('input'); i.type='text'; i.placeholder=l; i.value=inl(el,p)||''; i.title=p;
+      i.oninput=()=>setStyle(p, i.value===''?'':(/^-?[\d.]+$/.test(i.value)?i.value+'px':i.value));
+      g.appendChild(i);
+    });
+    b.appendChild(row('Corners',g,true));
+    b.appendChild(row('Sides',(()=>{
+      const c=document.createElement('div'); c.className='quad'; c.style.width='100%';
+      ['top','right','bottom','left'].forEach(s=>{
+        const i=document.createElement('input'); i.type='text'; i.placeholder=s[0].toUpperCase(); i.title='border-'+s;
+        i.value=inl(el,'border-'+s)||'';
+        i.oninput=()=>setStyle('border-'+s,i.value);
+        c.appendChild(i);
+      });
+      return c;
+    })(),true));
+    b.appendChild(row('Presets',btnRow([
+      ['Hard 2px',()=>{ setStyle('border','2px solid #0B0B0B'); renderInspector(); }],
+      ['Hairline',()=>{ setStyle('border','1px solid #E0E0E0'); renderInspector(); }],
+      ['None',()=>{ setStyle('border','none'); renderInspector(); }],
+    ])));
+  }));
+
+  /* — EFFECTS — */
+  box.appendChild(sec('Effects','fx',b=>{
+    b.appendChild(row('Shadow',textCtl('box-shadow','0 4px 12px rgba(0,0,0,.15)')));
+    b.appendChild(row('Text sh.',textCtl('text-shadow','1px 1px 0 #000')));
+    b.appendChild(row('Filter',textCtl('filter','blur(2px) saturate(1.2)')));
+    b.appendChild(row('Blend',selCtl('mix-blend-mode',[['','normal'],'multiply','screen','overlay','difference','luminosity'])));
+    b.appendChild(row('Transition',textCtl('transition','all .2s ease')));
+    b.appendChild(row('Cursor',selCtl('cursor',[['','auto'],'pointer','default','text','move','not-allowed','grab'])));
+    b.appendChild(row('Presets',btnRow([
+      ['Offset',()=>{ setStyle('box-shadow','4px 4px 0 #0B0B0B'); renderInspector(); }],
+      ['Soft',()=>{ setStyle('box-shadow','0 10px 30px rgba(0,0,0,.12)'); renderInspector(); }],
+      ['None',()=>{ setStyle('box-shadow','none'); renderInspector(); }],
+    ])));
+  }));
+
+  /* — TRANSFORM / POSITION — */
+  box.appendChild(sec('Transform & position','xform',b=>{
+    const p=tParts(el);
+    const mk=(label,key,step,suffix)=>{
+      const i=document.createElement('input'); i.type='text'; i.value=p[key];
+      i.oninput=()=>{ const q=tParts(el); q[key]=parseFloat(i.value)||(key==='sc'?1:0); applyT(el,q); syncOverlay(); pushUndoSoon(); };
+      i.onkeydown=e=>{ if(e.key==='ArrowUp'||e.key==='ArrowDown'){ e.preventDefault();
+        const st=(e.shiftKey?10:1)*step; i.value=(parseFloat(i.value)||0)+(e.key==='ArrowUp'?st:-st);
+        const q=tParts(el); q[key]=parseFloat(i.value); applyT(el,q); syncOverlay(); pushUndoSoon(); } };
+      return row(label,i);
+    };
+    b.appendChild(mk('Move X','tx',1));
+    b.appendChild(mk('Move Y','ty',1));
+    b.appendChild(mk('Rotate°','rot',1));
+    b.appendChild(mk('Scale','sc',.1));
+    b.appendChild(row('',btnRow([['Reset transform',()=>{ applyT(el,{tx:0,ty:0,rot:0,sc:1}); el.style.removeProperty('transform'); renderInspector(); pushUndo(); }]]),true));
+    b.appendChild(row('Position',selCtl('position',[['','static'],'relative','absolute','fixed','sticky'])));
+    const g=document.createElement('div'); g.className='quad'; g.style.width='100%';
+    ['top','right','bottom','left'].forEach(s=>{
+      const i=document.createElement('input'); i.type='text'; i.placeholder=s[0].toUpperCase(); i.value=inl(el,s)||''; i.title=s;
+      i.oninput=()=>setStyle(s, i.value===''?'':(/^-?[\d.]+$/.test(i.value)?i.value+'px':i.value));
+      g.appendChild(i);
+    });
+    b.appendChild(row('Offsets',g,true));
+    b.appendChild(row('Z-index',textCtl('z-index','0')));
+  },false));
+
+  /* — ATTRIBUTES — */
+  box.appendChild(sec('Attributes & classes','attrs',b=>{
+    const idi=document.createElement('input'); idi.type='text'; idi.value=el.id||'';
+    idi.oninput=()=>{ el.id=idi.value; pushUndoSoon(); renderTree(); };
+    b.appendChild(row('id',idi));
+    const cl=document.createElement('input'); cl.type='text'; cl.value=el.className||'';
+    cl.oninput=()=>{ el.className=cl.value; pushUndoSoon(); renderTree(); };
+    b.appendChild(row('class',cl));
+    const list=document.createElement('div'); list.style.display='flex'; list.style.flexDirection='column'; list.style.gap='5px';
+    [...el.attributes].filter(a=>!['id','class','style',ATTR].includes(a.name) && !a.name.startsWith('data-tada')).forEach(a=>{
+      const r=document.createElement('div'); r.className='ctl';
+      const k=document.createElement('input'); k.type='text'; k.value=a.name; k.style.flex='0 0 92px';
+      const v=document.createElement('input'); v.type='text'; v.value=a.value;
+      const x=document.createElement('button'); x.className='chip'; x.textContent='×';
+      v.oninput=()=>{ el.setAttribute(k.value,v.value); pushUndoSoon(); };
+      k.onchange=()=>{ el.removeAttribute(a.name); el.setAttribute(k.value,v.value); pushUndo(); };
+      x.onclick=()=>{ el.removeAttribute(k.value); pushUndo(); renderInspector(); };
+      r.append(k,v,x); list.appendChild(r);
+    });
+    b.appendChild(row('',list,true));
+    b.appendChild(row('',btnRow([['+ Add attribute',()=>{
+      const n=prompt('Attribute name (e.g. title, target, aria-label)'); if(!n) return;
+      el.setAttribute(n,''); pushUndo(); renderInspector();
+    }]]),true));
+  },false));
+
+  /* — CUSTOM CSS — */
+  box.appendChild(sec('Custom CSS (this element)','css',b=>{
+    const ta=document.createElement('textarea'); ta.rows=5; ta.spellcheck=false;
+    ta.value=el.getAttribute('style')||'';
+    ta.placeholder='color: red;\nbackdrop-filter: blur(4px);';
+    ta.oninput=()=>{ el.setAttribute('style',ta.value); syncOverlay(); pushUndoSoon(); };
+    b.appendChild(row('',ta,true));
+    b.appendChild(row('',Object.assign(document.createElement('div'),{className:'hint',textContent:'Raw inline style. Anything CSS can do, you can type here.'}),true));
+    b.appendChild(row('',btnRow([['Clear all styles',()=>{ el.removeAttribute('style'); ['tadaTx','tadaTy','tadaRot','tadaSc'].forEach(k=>delete el.dataset[k]); pushUndo(); renderInspector(); }]]),true));
+  },false));
+
+  /* — ARRANGE — */
+  box.appendChild(sec('Arrange','arrange',b=>{
+    b.appendChild(row('Order',btnRow([
+      ['↑ Up',()=>{ const p=el.previousElementSibling; if(p) p.before(el); pushUndo(); renderTree(); syncOverlay(); }],
+      ['↓ Down',()=>{ const n=el.nextElementSibling; if(n) n.after(el); pushUndo(); renderTree(); syncOverlay(); }],
+    ]),true));
+    b.appendChild(row('Nest',btnRow([
+      ['⇤ Out',()=>{ const p=el.parentElement; if(p&&p!==S.doc.body) p.after(el); pushUndo(); renderTree(); syncOverlay(); }],
+      ['⇥ Into prev',()=>{ const p=el.previousElementSibling; if(p) p.appendChild(el); pushUndo(); renderTree(); syncOverlay(); }],
+    ]),true));
+    b.appendChild(row('Wrap',btnRow([
+      ['Wrap in DIV',()=>{ const w=S.doc.createElement('div'); el.before(w); w.appendChild(el); stamp(w); pushUndo(); select(w); }],
+      ['Unwrap',()=>{ const p=el.parentElement; if(!p||p===S.doc.body) return; while(el.firstChild) el.parentNode.insertBefore(el.firstChild,el); el.remove(); pushUndo(); select(p); }],
+    ]),true));
+    b.appendChild(row('Copy',btnRow([
+      ['⧉ Duplicate',duplicateSel],
+      ['✂ Delete',deleteSel],
+    ]),true));
+  },false));
+
+  refreshFields();
+}
+
+function pageInspector(){
+  const frag=document.createDocumentFragment();
+  const e=document.createElement('div'); e.className='empty';
+  e.innerHTML=`
+    <svg width="42" height="42" viewBox="0 0 16 16" fill="none" style="margin:0 auto"><path d="M2 2h12v12H2z" stroke="#0B0B0B" stroke-width="1.4"/><path d="M2 5.5h12" stroke="#0B0B0B" stroke-width="1.4"/><circle cx="4" cy="3.7" r=".7" fill="#0B0B0B"/></svg>
+    <div class="big">Nothing selected</div>
+    <div class="hint">Click any element on the canvas — or pick one from <b>Layers</b>. Below are page-wide settings.</div>`;
+  frag.appendChild(e);
+  if(!S.doc||!S.doc.body) return frag;
+  const body=S.doc.body;
+  S.pageTarget=body;   // page-level controls write to <body> while nothing is selected
+  const withBody=fn=>{ const keep=S.sel; S.sel=body; fn(); S.sel=keep; };
+  frag.appendChild(sec('Page','page',b=>{
+    withBody(()=>{
+      b.appendChild(row('Background',colorCtl('background-color')));
+      b.appendChild(row('Text color',colorCtl('color')));
+      b.appendChild(row('Font',fontSelect('font-family')));
+      b.appendChild(row('Base size',dimCtl('font-size',{allowAuto:false})));
+      b.appendChild(row('Padding',quad('padding'),true));
+      b.appendChild(row('Max width',dimCtl('max-width')));
+    });
+    b.appendChild(row('',btnRow([['Select <body>',()=>select(S.doc.body)]]),true));
+  }));
+  frag.appendChild(sec('Page stylesheet','sheet',b=>{
+    let st=S.doc.getElementById('tada-user-style');
+    const ta=document.createElement('textarea'); ta.rows=8; ta.spellcheck=false;
+    ta.placeholder='h1{ letter-spacing:-.03em }\n.card:hover{ transform:translateY(-4px) }';
+    ta.value=st?st.textContent:'';
+    ta.oninput=()=>{
+      if(!st){ st=S.doc.createElement('style'); st.id='tada-user-style'; S.doc.head.appendChild(st); }
+      st.textContent=ta.value; syncOverlay(); pushUndoSoon();
+    };
+    b.appendChild(row('',ta,true));
+    b.appendChild(row('',Object.assign(document.createElement('div'),{className:'hint',textContent:'Global CSS — hover states, media queries, animations. Exported with the page.'}),true));
+  },false));
+  frag.appendChild(sec('Danger zone','danger',b=>{
+    b.appendChild(row('',btnRow([
+      ['Clear page',()=>{ if(confirm('Delete everything on the page?')){ S.doc.body.innerHTML=''; pushUndo(); renderTree(); select(null);} }],
+    ]),true));
+  },false));
+  return frag;
+}
+
+/* keep visible inputs in sync after canvas-driven changes */
+function refreshFields(){
+  if(!S.sel) return;
+  $$('#insp input[data-prop]').forEach(i=>{
+    if(document.activeElement===i) return;
+    const p=i.dataset.prop, v=inl(S.sel,p);
+    if(i.parentElement.querySelector('select.unit')){
+      i.value = v ? (parseFloat(v)||'') : '';
+    } else if(i.type==='text') i.value = v||'';
+  });
+}
+
+/* inner-HTML editor modal (reuses export modal shell) */
+function openHtmlEditor(el){
+  const html=prompt('Inner HTML of <'+el.tagName.toLowerCase()+'>:', el.innerHTML);
+  if(html===null) return;
+  el.innerHTML=html; stamp(el); pushUndo(); renderTree(); syncOverlay(); renderInspector();
+}
+
+/* ═══════════ 8. ELEMENT ACTIONS ═══════════ */
+function duplicateSel(){
+  const el=S.sel; if(!el||el===S.doc.body) return;
+  const c=el.cloneNode(true);
+  c.removeAttribute(ATTR); $$('*',c).forEach(k=>k.removeAttribute(ATTR));
+  el.after(c); stamp(c); pushUndo(); select(c); toast('Duplicated');
+}
+function deleteSel(){
+  const el=S.sel; if(!el||el===S.doc.body) return;
+  const p=el.parentElement; el.remove(); pushUndo(); select(p===S.doc.documentElement?null:p); toast('Deleted');
+}
+
+const ADD=[
+  ['Heading','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3v10M11 3v10M3 8h8" stroke="#0B0B0B" stroke-width="1.8"/></svg>',
+    ()=>'<h2 style="font-size:32px;font-weight:800;margin:0 0 12px">Your headline</h2>'],
+  ['Text','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 4h12M2 8h12M2 12h8" stroke="#0B0B0B" stroke-width="1.6"/></svg>',
+    ()=>'<p style="margin:0 0 12px;line-height:1.6">Some paragraph text you can edit.</p>'],
+  ['Button','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="4.5" width="13" height="7" rx="1" stroke="#0B0B0B" stroke-width="1.6"/></svg>',
+    ()=>'<button style="padding:12px 22px;background:#FFD400;border:2px solid #0B0B0B;font-weight:700;cursor:pointer">Click me</button>'],
+  ['Box','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" stroke="#0B0B0B" stroke-width="1.6"/></svg>',
+    ()=>'<div style="padding:24px;border:2px solid #0B0B0B;background:#fff">Box</div>'],
+  ['Row','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="4" width="5" height="8" stroke="#0B0B0B" stroke-width="1.5"/><rect x="9.5" y="4" width="5" height="8" stroke="#0B0B0B" stroke-width="1.5"/></svg>',
+    ()=>'<div style="display:flex;gap:16px;align-items:center"><div style="padding:16px;border:2px solid #0B0B0B;flex:1">One</div><div style="padding:16px;border:2px solid #0B0B0B;flex:1">Two</div></div>'],
+  ['Image','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" stroke="#0B0B0B" stroke-width="1.5"/><path d="M2 11l3.5-3.5L9 11l2-2 3 3" stroke="#0B0B0B" stroke-width="1.4"/></svg>',
+    ()=>'<img src="data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#E8E8E4"/><path d="M0 0h320v200H0z" fill="none" stroke="#0B0B0B" stroke-width="4"/><text x="160" y="106" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#6E6E6E">image</text></svg>')+'" alt="" style="max-width:100%;display:block">'],
+  ['Link','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6.5 9.5l3-3M5 8L3.5 9.5a2.1 2.1 0 003 3L8 11M8 5l1.5-1.5a2.1 2.1 0 013 3L11 8" stroke="#0B0B0B" stroke-width="1.5"/></svg>',
+    ()=>'<a href="#" style="color:#1B62F0;font-weight:600">A link</a>'],
+  ['Input','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="5" width="13" height="6" stroke="#0B0B0B" stroke-width="1.5"/><path d="M4 6.5v3" stroke="#0B0B0B" stroke-width="1.5"/></svg>',
+    ()=>'<input type="text" placeholder="Type here" style="padding:10px 12px;border:2px solid #0B0B0B;width:240px">'],
+  ['Divider','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 8h14" stroke="#0B0B0B" stroke-width="2"/></svg>',
+    ()=>'<hr style="border:0;border-top:2px solid #0B0B0B;margin:20px 0">'],
+  ['List','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="3" cy="4.5" r="1.2" fill="#0B0B0B"/><circle cx="3" cy="8" r="1.2" fill="#0B0B0B"/><circle cx="3" cy="11.5" r="1.2" fill="#0B0B0B"/><path d="M6.5 4.5H14M6.5 8H14M6.5 11.5H14" stroke="#0B0B0B" stroke-width="1.5"/></svg>',
+    ()=>'<ul style="line-height:1.8;padding-left:20px"><li>First item</li><li>Second item</li><li>Third item</li></ul>'],
+  ['Card','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" stroke="#0B0B0B" stroke-width="1.5"/><path d="M4.5 6h7M4.5 9h5" stroke="#0B0B0B" stroke-width="1.4"/></svg>',
+    ()=>'<div style="padding:24px;border:2px solid #0B0B0B;background:#fff;box-shadow:4px 4px 0 #0B0B0B;max-width:320px"><h3 style="margin:0 0 8px;font-size:20px">Card title</h3><p style="margin:0;line-height:1.55;color:#3A3A3A">Supporting copy goes right here.</p></div>'],
+  ['Spacer','<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M5 4l3-2 3 2M5 12l3 2 3-2" stroke="#0B0B0B" stroke-width="1.5"/></svg>',
+    ()=>'<div style="height:48px"></div>'],
+];
+function buildAddGrid(){
+  const g=$('#addGrid'); g.innerHTML='';
+  ADD.forEach(([name,icon,html])=>{
+    const b=document.createElement('button'); b.className='addbtn'; b.innerHTML=icon+'<span>'+name+'</span>';
+    b.title='Insert '+name+(S.sel?' inside selection':' at end of page');
+    b.onclick=()=>insertHTML(html());
+    g.appendChild(b);
+  });
+}
+function insertHTML(html){
+  if(!S.doc||!S.doc.body) return;
+  const tmp=S.doc.createElement('div'); tmp.innerHTML=html;
+  const node=tmp.firstElementChild;
+  const target = S.sel && S.sel!==S.doc.body ? S.sel : S.doc.body;
+  if(S.sel && S.sel!==S.doc.body && S.sel.children.length===0 && S.sel.textContent.trim()!=='') target.after(node);
+  else target.appendChild(node);
+  stamp(node); pushUndo(); select(node,{scroll:true}); renderTree();
+  toast('Added <b>'+node.tagName.toLowerCase()+'</b>');
+}
+
+/* ═══════════ 9. KEYBOARD ═══════════ */
+function keyHandler(e){
+  const inField = e.target && (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||e.target.isContentEditable);
+  const mod=e.ctrlKey||e.metaKey;
+
+  if(mod && e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redoAct():undo(); return; }
+  if(mod && e.key.toLowerCase()==='y'){ e.preventDefault(); redoAct(); return; }
+  if(mod && e.key.toLowerCase()==='s'){ e.preventDefault(); openExport(); return; }
+  if(mod && e.key.toLowerCase()==='o'){ e.preventDefault(); openModal('#pasteModal'); return; }
+  if(mod && e.key.toLowerCase()==='d'){ e.preventDefault(); duplicateSel(); return; }
+  if(mod && e.key==='='||mod&&e.key==='+'){ e.preventDefault(); setZoom(S.zoom+.1); return; }
+  if(mod && e.key==='-'){ e.preventDefault(); setZoom(S.zoom-.1); return; }
+  if(mod && e.key.toLowerCase()==='c' && S.sel && !inField){ S.clip=S.sel.outerHTML; toast('Copied element'); return; }
+  if(mod && e.key.toLowerCase()==='v' && S.clip && !inField){ e.preventDefault(); insertHTML(S.clip); return; }
+  if(inField) return;
+
+  if(e.key==='Delete'||e.key==='Backspace'){ e.preventDefault(); deleteSel(); return; }
+  if(e.key==='Escape'){
+    if(S.sel && S.sel.parentElement && S.sel.parentElement!==S.doc.documentElement) select(S.sel.parentElement);
+    else select(null);
+    return;
+  }
+  if(e.key.toLowerCase()==='p'){ togglePreview(); return; }
+  if(e.key==='\\'){ document.body.classList.toggle('zen'); setTimeout(syncOverlay,60); return; }
+  if(e.key.toLowerCase()==='e' && S.sel){ startTextEdit(S.sel); return; }
+
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key) && S.sel){
+    e.preventDefault();
+    const step=e.shiftKey?10:1;
+    const p=tParts(S.sel);
+    if(e.key==='ArrowUp')p.ty-=step; if(e.key==='ArrowDown')p.ty+=step;
+    if(e.key==='ArrowLeft')p.tx-=step; if(e.key==='ArrowRight')p.tx+=step;
+    applyT(S.sel,p); syncOverlay(); pushUndoSoon(); refreshFields();
+  }
+}
+document.addEventListener('keydown',keyHandler);
+
+/* ═══════════ 10. ZOOM / DEVICE / PREVIEW ═══════════ */
+function setZoom(z){
+  S.zoom=Math.min(2,Math.max(.25,+z.toFixed(2)));
+  $('#frameWrap').style.transform=`scale(${S.zoom})`;
+  $('#zoomLabel').textContent=Math.round(S.zoom*100)+'%';
+  syncOverlay();
+}
+function setDevice(w){
+  const f=$('#frame');
+  if(w==='fill'){
+    const avail=$('#stage').clientWidth-56;
+    f.style.width=Math.max(320,Math.round(avail/S.zoom))+'px';
+  } else f.style.width=w+'px';
+  fitHeight(); syncOverlay();
+}
+function fitHeight(){
+  $('#frame').style.height=Math.max(400, $('#stage').clientHeight-96)+'px';
+}
+function togglePreview(){
+  S.preview=!S.preview;
+  document.body.classList.toggle('preview',S.preview);
+  if(S.doc) S.doc.documentElement.classList.toggle('tada-editing', !S.preview);
+  $('#btnPreview').classList.toggle('on',S.preview);
+  syncOverlay();
+  toast(S.preview?'Preview on — links & buttons live. Press <b>P</b> to exit.':'Editing again');
+}
+
+/* ═══════════ 11. IMPORT / EXPORT ═══════════ */
+function openModal(sel){ $(sel).classList.add('open'); }
+function closeModals(){ $$('.scrim').forEach(s=>s.classList.remove('open')); }
+$$('[data-close]').forEach(b=>b.onclick=closeModals);
+$$('.scrim').forEach(s=>s.addEventListener('mousedown',e=>{ if(e.target===s) closeModals(); }));
+
+function normalize(src){
+  const t=src.trim();
+  if(/<html[\s>]/i.test(t)) return t;
+  if(/<body[\s>]/i.test(t)) return '<!DOCTYPE html><html><head><meta charset="utf-8"></head>'+t+'</html>';
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>${t}</body></html>`;
+}
+
+function cleanClone(){
+  const html=S.doc.documentElement.cloneNode(true);
+  const st=html.querySelector('#'+EDSTYLE); if(st) st.remove();
+  html.querySelectorAll('[data-tada-meta]').forEach(n=>n.remove());
+  html.querySelectorAll('*').forEach(el=>{
+    el.removeAttribute(ATTR);
+    el.removeAttribute('contenteditable');
+    Object.keys(el.dataset||{}).forEach(k=>{ if(k.startsWith('tada')) delete el.dataset[k]; });
+    if(el.getAttribute('style')==='') el.removeAttribute('style');
+  });
+  return html;
+}
+function exportText(mode){
+  if(!S.doc) return '';
+  if(mode==='sel'){
+    if(!S.sel) return '<!-- nothing selected -->';
+    const c=S.sel.cloneNode(true);
+    c.removeAttribute(ATTR); c.removeAttribute('contenteditable');
+    Object.keys(c.dataset||{}).forEach(k=>{ if(k.startsWith('tada')) delete c.dataset[k]; });
+    c.querySelectorAll('*').forEach(el=>{ el.removeAttribute(ATTR); el.removeAttribute('contenteditable');
+      Object.keys(el.dataset||{}).forEach(k=>{ if(k.startsWith('tada')) delete el.dataset[k]; }); });
+    return format(c.outerHTML);
+  }
+  const html=cleanClone();
+  if(mode==='body') return format(html.querySelector('body').innerHTML);
+  return '<!DOCTYPE html>\n<html'+attrsOf(S.doc.documentElement)+'>\n'+format(html.innerHTML)+'\n</html>';
+}
+function attrsOf(el){
+  return [...el.attributes].filter(a=>a.name!==ATTR&&!a.name.startsWith('data-tada'))
+    .map(a=>` ${a.name}="${esc(a.value)}"`).join('');
+}
+function format(html){
+  // light pretty-printer: newline between block tags, 2-space indent
+  const tokens=html.replace(/>\s*</g,'>\n<').split('\n');
+  let depth=0, out=[];
+  const VOID=/^<(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)\b/i;
+  tokens.forEach(t=>{
+    const line=t.trim(); if(!line) return;
+    if(/^<\//.test(line)) depth=Math.max(0,depth-1);
+    out.push('  '.repeat(depth)+line);
+    if(/^<[a-zA-Z]/.test(line) && !/\/>$/.test(line) && !VOID.test(line) && !new RegExp('</'+(line.match(/^<([a-zA-Z0-9-]+)/)||[])[1]+'>$').test(line)) depth++;
+  });
+  return out.join('\n');
+}
+let expMode='full';
+function openExport(){
+  const txt=exportText(expMode);
+  $('#exportArea').value=txt;
+  $('#expSize').textContent=(new Blob([txt]).size/1024).toFixed(1)+' KB';
+  openModal('#exportModal');
+}
+$$('#expTabs button').forEach(b=>b.onclick=()=>{
+  $$('#expTabs button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  expMode=b.dataset.t; openExport();
+});
+
+/* ═══════════ 12. STARTERS ═══════════ */
+const STARTERS=[
+  ['Landing hero','headline + button','<section style="font-family:Archivo,sans-serif;padding:80px 48px;background:#FFD400;border-bottom:3px solid #0B0B0B"><h1 style="font-size:64px;line-height:.95;margin:0 0 18px;letter-spacing:-.04em;max-width:12ch">Build it in the browser.</h1><p style="font-size:19px;max-width:46ch;margin:0 0 28px;line-height:1.5">Paste your markup, click anything, change everything. No build step, no config.</p><button style="padding:16px 30px;background:#0B0B0B;color:#fff;border:0;font-weight:700;font-size:16px;cursor:pointer">Get started →</button></section>'],
+  ['Pricing row','three plain plans','<div style="font-family:Archivo,sans-serif;display:flex;gap:20px;padding:48px;background:#F4F4F2"><div style="flex:1;background:#fff;border:2px solid #0B0B0B;padding:26px"><h3 style="margin:0 0 6px">Solo</h3><div style="font-size:38px;font-weight:800;margin-bottom:12px">$0</div><p style="margin:0;color:#3A3A3A;line-height:1.6">Everything local. Forever.</p></div><div style="flex:1;background:#FFD400;border:2px solid #0B0B0B;padding:26px"><h3 style="margin:0 0 6px">Studio</h3><div style="font-size:38px;font-weight:800;margin-bottom:12px">$19</div><p style="margin:0;line-height:1.6">Shared libraries and history.</p></div><div style="flex:1;background:#fff;border:2px solid #0B0B0B;padding:26px"><h3 style="margin:0 0 6px">Team</h3><div style="font-size:38px;font-weight:800;margin-bottom:12px">$49</div><p style="margin:0;color:#3A3A3A;line-height:1.6">Roles, review, and export hooks.</p></div></div>'],
+  ['Blank page','start from nothing','<div style="font-family:Archivo,sans-serif;padding:60px"><h1 style="margin:0 0 12px">Untitled</h1><p style="margin:0;color:#6E6E6E">Start adding elements from the left panel.</p></div>'],
+];
+function buildStarters(){
+  const g=$('#starters'); g.innerHTML='';
+  STARTERS.forEach(([n,d,html])=>{
+    const b=document.createElement('button');
+    b.innerHTML=`<b>${n}</b><span>${d}</span>`;
+    b.onclick=()=>{ $('#pasteArea').value=html; };
+    g.appendChild(b);
+  });
+}
+
+/* ═══════════ 13. WIRING ═══════════ */
+$('#btnPaste').onclick=()=>{ $('#pasteArea').value=''; openModal('#pasteModal'); setTimeout(()=>$('#pasteArea').focus(),40); };
+$('#btnLoad').onclick=()=>{
+  const v=$('#pasteArea').value;
+  if(!v.trim()){ toast('Paste some HTML first'); return; }
+  closeModals(); writeDoc(normalize(v)); toast('Loaded — click anything to edit');
+};
+$('#btnAppend').onclick=()=>{
+  const v=$('#pasteArea').value; if(!v.trim()) return;
+  const tmp=S.doc.createElement('div'); tmp.innerHTML=v;
+  [...tmp.children].forEach(c=>{ S.doc.body.appendChild(c); stamp(c); });
+  closeModals(); pushUndo(); renderTree(); toast('Appended to page');
+};
+$('#fileIn').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader(); r.onload=()=>{ $('#pasteArea').value=r.result; }; r.readAsText(f);
+};
+$('#btnUndo').onclick=undo;
+$('#btnRedo').onclick=redoAct;
+$('#btnExport').onclick=openExport;
+$('#btnPreview').onclick=togglePreview;
+$('#btnJs').onclick=toggleJs;
+$('#btnKeys').onclick=()=>openModal('#keysModal');
+$('#btnFind').onclick=()=>openModal('#findModal');
+$('#btnDup').onclick=duplicateSel;
+$('#btnDel').onclick=deleteSel;
+$('#zoomIn').onclick=()=>setZoom(S.zoom+.1);
+$('#zoomOut').onclick=()=>setZoom(S.zoom-.1);
+$('#btnCollapseAll').onclick=()=>{
+  if(closedNodes.size){ closedNodes.clear(); }
+  else $$('*',S.doc.body).forEach(el=>{ if(el.children.length) closedNodes.add(el.getAttribute(ATTR)); });
+  renderTree();
+};
+$$('#deviceSeg button').forEach(b=>b.onclick=()=>{
+  $$('#deviceSeg button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  setDevice(b.dataset.w==='fill'?'fill':+b.dataset.w);
+});
+$('#btnCopy').onclick=async()=>{
+  const t=$('#exportArea').value;
+  try{ await navigator.clipboard.writeText(t); toast('Copied <b>'+(t.length)+'</b> chars'); }
+  catch{ $('#exportArea').select(); document.execCommand('copy'); toast('Copied'); }
+};
+$('#btnDownload').onclick=()=>{
+  const blob=new Blob([$('#exportArea').value],{type:'text/html'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=(expMode==='sel'?'element':'page')+'.html'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('Downloaded');
+};
+$('#btnReplaceAll').onclick=()=>{
+  const what=$('#findWhat').value; if(!what) return;
+  const withT=$('#findWith').value;
+  const cs=$('#findCase').checked;
+  let n=0;
+  const walk=S.doc.createTreeWalker(S.doc.body,NodeFilter.SHOW_TEXT);
+  const nodes=[]; while(walk.nextNode()) nodes.push(walk.currentNode);
+  nodes.forEach(t=>{
+    if(t.parentElement && ['SCRIPT','STYLE'].includes(t.parentElement.tagName)) return;
+    const re=new RegExp(what.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), cs?'g':'gi');
+    if(re.test(t.nodeValue)){ n+=(t.nodeValue.match(re)||[]).length; t.nodeValue=t.nodeValue.replace(re,withT); }
+  });
+  pushUndo(); renderTree(); syncOverlay();
+  $('#findCount').textContent = n?`Replaced ${n} occurrence${n>1?'s':''}.`:'No matches found.';
+  if(n) toast('Replaced <b>'+n+'</b>');
+};
+
+let resizeT;
+window.addEventListener('resize',()=>{ clearTimeout(resizeT); resizeT=setTimeout(()=>{ fitHeight(); syncOverlay(); },120); });
+$('#stage').addEventListener('scroll',syncOverlay);
+$('#stage').addEventListener('mousedown',e=>{ if(e.target===$('#stage')) select(null); });
+
+/* ═══════════ 14. BOOT ═══════════ */
+buildAddGrid(); buildStarters(); fitHeight(); setZoom(1);
+setJsBtnUI();
+const saved=localStorage.getItem('tada.doc');
+if(saved && saved.length>40){
+  writeDoc('<!DOCTYPE html><html>'+saved+'</html>');
+  setTimeout(()=>toast('Restored your last session — <b>Ctrl+O</b> to paste something new',2600),400);
+}else{
+  writeDoc(normalize(STARTERS[0][2]));
+  setTimeout(()=>openModal('#pasteModal'),500);
+}
+setTimeout(()=>{ renderCrumbs(); },300);
+</script>
+</body>
+</html>
